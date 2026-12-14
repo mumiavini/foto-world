@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Foto World · entrar na foto</title>
+<meta name="claude:search" content="Joguinho 3D em terceira pessoa: um boneco palito mal desenhado anda por corredores totalmente brancos de um museu, com contornos pretos tremidos como rabisco, vendo fotos penduradas em quadros. O jogador anda, vira, pula e abre cada foto em tela cheia. Dá para adicionar as próprias fotos, que viram quadros nas paredes. Parecido com uma galeria de arte ou acervo de fotos em estilo desenho à mão.">
+<!-- o manifest (abrir como app) é só da versão principal -->
+<link rel="icon" type="image/png" href="../../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../../icons/icon-180.png">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Foto World">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#111;--font:"Patrick Hand","Comic Sans MS","Chalkboard SE",cursive}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#fff;color:var(--ink);overflow:hidden;font:18px/1.3 var(--font);touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{display:block;position:fixed;inset:0;outline:none}
+.btn{font:inherit;font-size:18px;color:var(--ink);background:#fff;border:2.5px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;padding:6px 14px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center}
+.btn:hover{background:#f3f3f3}
+.btn:focus-visible{outline:3px dashed var(--ink);outline-offset:3px}
+#hud{position:fixed;top:12px;left:12px;font-size:24px;pointer-events:none;background:#fff;padding:2px 10px;border-radius:8px}
+#tools{position:fixed;top:12px;right:12px;max-width:calc(100vw - 150px);display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#camPanel{position:fixed;top:66px;right:12px;width:min(280px,calc(100vw - 24px));background:#fff;border:2.5px solid var(--ink);border-radius:15px 225px 15px 255px/255px 15px 225px 15px;padding:12px 16px;display:grid;gap:10px;font-size:17px}
+#camPanel label{display:grid;gap:2px}
+#camPanel .chk{display:flex;gap:8px;align-items:center;min-height:32px}
+#camPanel input[type=range]{width:100%;accent-color:#111;height:28px}
+#camPanel input[type=checkbox]{width:20px;height:20px;accent-color:#111}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%) rotate(-1deg);background:#fff;border:2px solid var(--ink);border-radius:15px 225px 15px 255px/255px 15px 225px 15px;padding:6px 16px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1}
+#hint{position:fixed;left:0;top:0;transform:translate(-50%,-100%) rotate(-1.5deg);background:#fff;border:2px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;padding:3px 12px;font-size:19px;pointer-events:none;white-space:nowrap}
+#cross{position:fixed;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border:2px solid var(--ink);border-radius:50%;background:#fff;pointer-events:none}
+#lockhint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%) rotate(.8deg);background:#fff;border:2px solid var(--ink);border-radius:15px 225px 15px 255px/255px 15px 225px 15px;padding:5px 16px;font-size:18px;pointer-events:none;white-space:nowrap}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px;background:#fff}
+#viewer{position:fixed;inset:0;background:rgba(255,255,255,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px}
+#viewer figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:10px;max-width:100%;max-height:calc(100% - 120px)}
+#vimg{max-width:min(92vw,1100px);max-height:calc(100vh - 190px);border:4px solid var(--ink);padding:8px;background:#fff;border-radius:3px 6px 2px 5px;transform:rotate(-.6deg);box-shadow:6px 8px 0 rgba(0,0,0,.08)}
+#vcap{font-size:22px}
+#viewer .soon{margin:0;font-size:15px;opacity:.5}
+#pad{position:fixed;left:0;right:0;bottom:0;display:none;justify-content:space-between;align-items:flex-end;padding:0 16px calc(16px + env(safe-area-inset-bottom));pointer-events:none}
+#pad>*{pointer-events:auto}
+#joy{width:128px;height:128px;border:2.5px solid var(--ink);border-radius:52% 48% 50% 50%/48% 52% 48% 52%;background:rgba(255,255,255,.7);position:relative;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border:2.5px solid var(--ink);border-radius:50% 46% 52% 48%;background:#fff}
+#btns{display:flex;gap:12px}
+#btns button{width:64px;height:64px;font:inherit;font-size:24px;background:rgba(255,255,255,.85);color:var(--ink);border:2.5px solid var(--ink);border-radius:255px 25px 225px 25px/25px 225px 25px 255px;touch-action:none}
+#btns button.on{background:#eee}
+@media (pointer:coarse){#pad{display:flex}}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .45s ease;z-index:20}
+#flash.on{opacity:1;pointer-events:auto}
+#venter{font-size:20px}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<div id="loading">montando o museu...</div>
+<div id="hud">Entrada</div>
+<div id="tools">
+  <label class="btn" for="file">+ suas fotos</label>
+  <input type="file" id="file" accept="image/*" multiple hidden>
+  <button id="clear" class="btn" hidden>limpar</button>
+  <button id="exitBtn" class="btn" hidden>voltar ao museu</button>
+  <button id="camBtn" class="btn">câmera</button>
+  <button id="fsBtn" class="btn" hidden>tela cheia</button>
+</div>
+<div id="camPanel" hidden>
+  <label>sensibilidade do mouse <input type="range" id="sens" min="0.3" max="3" step="0.05"></label>
+  <label>distância <input type="range" id="distR" min="2" max="6" step="0.1"></label>
+  <label class="chk"><input type="checkbox" id="invY"> inverter vertical</label>
+</div>
+<div id="toast"></div>
+<div id="hint" hidden></div>
+<div id="cross" hidden></div>
+<div id="lockhint" hidden></div>
+<div id="viewer" hidden>
+  <figure><img id="vimg" alt=""><figcaption id="vcap"></figcaption></figure>
+  <p class="soon" id="vsoon">dá pra entrar nas fotos do acervo</p>
+  <button id="venter" class="btn" hidden>entrar na foto</button>
+  <button id="vclose" class="btn">voltar ao corredor</button>
+</div>
+<div id="flash"></div>
+<div id="pad">
+  <div id="joy" aria-label="andar e virar"><div id="knob"></div></div>
+  <div id="btns"><button data-k="jump" aria-label="pular">⤒</button><button data-k="act" aria-label="ver foto">ver</button></div>
+</div>
+
+<script src="../../experimentos/experimentos.js"></script>
+<script src="../../lib/versoes.js"></script>
+<script src="../../lib/three.min.js"></script>
+<script src="../../fotos/fotos.js"></script>
+<script src="../../fotos/profundidade.js"></script>
+<script>
+{
+const T = THREE, V3 = T.Vector3;
+const $ = id => document.getElementById(id);
+const FONT = '"Patrick Hand","Comic Sans MS","Chalkboard SE",cursive';
+const TOUCH = matchMedia('(pointer:coarse)').matches;
+const hud = $('hud'), viewer = $('viewer'), vimg = $('vimg'), vcap = $('vcap'), toastEl = $('toast'), hintEl = $('hint');
+
+/* ---------- medidas ---------- */
+const C = 4;            // tamanho de cada célula do corredor
+const WH = 3.4;         // altura das paredes
+const FRAME_Y = 1.7;    // altura do centro dos quadros
+const SPEED = 4.2, TURN = 2.6, JUMP = 5.2, GRAV = 15, RAD = .35;
+
+/* ---------- three.js ---------- */
+const renderer = new T.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.setClearColor(0xffffff);
+document.body.prepend(renderer.domElement);
+const scene = new T.Scene();
+scene.fog = new T.Fog(0xffffff, 9, 34);
+const camera = new T.PerspectiveCamera(62, 1, .05, 80);
+scene.add(new T.AmbientLight(0xffffff, .9));
+const sun = new T.DirectionalLight(0xffffff, .14); sun.position.set(2, 4, 1.2); scene.add(sun);
+function resize() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 80 : 62; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+
+const INK = new T.LineBasicMaterial({ color: 0x111111 });
+const FAINT = new T.LineBasicMaterial({ color: 0xd4d4d4 });
+const BLACK = new T.MeshBasicMaterial({ color: 0x111111 });
+const WHITE = new T.MeshBasicMaterial({ color: 0xffffff });
+
+/* ---------- traço "mal feito" que treme ---------- */
+const boil = [];
+const rnd = (a = 1) => (Math.random() - .5) * 2 * a;
+// segs: [a, b, n?] — n é a normal da superfície (a linha fica um tiquinho à frente dela)
+function sketch(segs, mat = INK, amp = .022, variants = 3, strokes = 2) {
+  const g = new T.Group();
+  for (let v = 0; v < variants; v++) {
+    const pos = [];
+    for (const [a, b, n] of segs) for (let s = 0; s < strokes; s++) {
+      const dir = b.clone().sub(a), len = dir.length(); dir.normalize();
+      const k = Math.max(1, Math.round(len / .6));
+      const A = a.clone().addScaledVector(dir, -Math.random() * .05), B = b.clone().addScaledVector(dir, Math.random() * .08);
+      let prev = null;
+      for (let i = 0; i <= k; i++) {
+        const p = A.clone().lerp(B, i / k), j = new V3(rnd(amp), rnd(amp), rnd(amp));
+        if (n) { j.addScaledVector(n, -j.dot(n)); p.addScaledVector(n, .012); }
+        p.add(j);
+        if (prev) pos.push(prev.x, prev.y, prev.z, p.x, p.y, p.z);
+        prev = p;
+      }
+    }
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    const ls = new T.LineSegments(geo, mat); ls.visible = v === 0; g.add(ls);
+  }
+  if (variants > 1) boil.push(g);
+  return g;
+}
+
+/* ---------- fotos de exemplo (geradas) ---------- */
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function grad(g, y0, y1, cs) { const lg = g.createLinearGradient(0, y0, 0, y1); cs.forEach((c, i) => lg.addColorStop(i / (cs.length - 1), c)); return lg; }
+function ridge(g, r, w, h, base, amp, color, step = 16) {
+  g.fillStyle = color; g.beginPath(); g.moveTo(0, h); let y = base + (r() - .5) * amp * 2;
+  for (let x = 0; x <= w + step; x += step) { y += (r() - .5) * amp; y = Math.max(base - amp * 3, Math.min(base + amp * 2, y)); g.lineTo(x, y); }
+  g.lineTo(w, h); g.fill();
+}
+function dot(g, x, y, r, c) { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+function stars(g, r, w, h, n) { for (let i = 0; i < n; i++) dot(g, r() * w, r() * h, r() * 1.3 + .3, `rgba(255,255,255,${.3 + r() * .7})`); }
+
+const KINDS = [
+  ['pôr do sol', 0, (g, w, h, r) => {
+    g.fillStyle = grad(g, 0, h * .62, ['#2a1747', '#8a2f6b', '#e8577a', '#ffb36b']); g.fillRect(0, 0, w, h * .62);
+    const sx = w * (.3 + r() * .4), sr = h * .09; dot(g, sx, h * .57, sr, '#ffe9a8');
+    g.fillStyle = grad(g, h * .62, h, ['#4a2c5e', '#1b1030']); g.fillRect(0, h * .62, w, h);
+    for (let i = 0; i < 22; i++) { const y = h * .63 + i * h * .016, ww = sr * (.4 + r() * 1.8) * (1 - i / 30); g.fillStyle = 'rgba(255,200,130,.6)'; g.fillRect(sx - ww / 2, y, ww, 2); }
+  }],
+  ['montanhas', 0, (g, w, h, r) => {
+    g.fillStyle = grad(g, 0, h, ['#4fa3e0', '#cfeeff']); g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 4; i++) { const x = r() * w, y = h * (.1 + r() * .2); for (let k = 0; k < 4; k++) dot(g, x + k * 18, y + (k % 2) * 6, 16 + r() * 10, 'rgba(255,255,255,.8)'); }
+    ridge(g, r, w, h, h * .45, 22, '#93acc4'); ridge(g, r, w, h, h * .58, 20, '#5b7896'); ridge(g, r, w, h, h * .72, 14, '#34506b'); ridge(g, r, w, h, h * .88, 5, '#1e3346', 30);
+  }],
+  ['floresta', 1, (g, w, h, r) => {
+    g.fillStyle = grad(g, 0, h, ['#bfe0d0', '#eef7ef']); g.fillRect(0, 0, w, h);
+    ridge(g, r, w, h, h * .45, 8, '#9cc5a6', 24);
+    ['#6f9f7a', '#3f7a50', '#1f4a2e'].forEach((c, L) => {
+      for (let i = 0; i < 14 - L * 3; i++) {
+        const x = r() * w, b = h * (.55 + .15 * L) + r() * 20, th = 70 + L * 60 + r() * 40, tw = th * .42;
+        g.fillStyle = '#3a2a1a'; g.fillRect(x - 3 - L, b - 4, 6 + L * 2, 18 + L * 6);
+        g.fillStyle = c; for (let k = 0; k < 3; k++) { const y = b - k * th * .28; g.beginPath(); g.moveTo(x - tw / 2 * (1 - k * .2), y); g.lineTo(x + tw / 2 * (1 - k * .2), y); g.lineTo(x, y - th * .45); g.fill(); }
+      }
+      g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(0, h * (.5 + .15 * L), w, h * .08);
+    });
+    g.fillStyle = '#1a3a22'; g.fillRect(0, h * .93, w, h);
+  }],
+  ['cidade à noite', 0, (g, w, h, r) => {
+    g.fillStyle = grad(g, 0, h, ['#070b24', '#1d2660', '#4b3a7a']); g.fillRect(0, 0, w, h);
+    stars(g, r, w, h * .5, 90); dot(g, w * (.15 + r() * .7), h * .2, 22, '#f4f0d8');
+    [['#262c5a', .45, 0], ['#111530', .3, 1]].forEach(([c, min, win]) => {
+      for (let x = -10; x < w;) {
+        const bw = 30 + r() * 45, bh = h * (min + r() * .35); g.fillStyle = c; g.fillRect(x, h - bh, bw, bh);
+        if (win) for (let wy = h - bh + 8; wy < h - 10; wy += 12) for (let wx = x + 5; wx < x + bw - 6; wx += 9) if (r() < .32) { g.fillStyle = r() < .8 ? '#ffd36b' : '#9fd8ff'; g.fillRect(wx, wy, 4, 6); }
+        x += bw + 2;
+      }
+    });
+  }],
+  ['praia', 0, (g, w, h, r) => {
+    g.fillStyle = grad(g, 0, h * .5, ['#5ec4f2', '#dff5ff']); g.fillRect(0, 0, w, h * .5);
+    dot(g, w * .8, h * .14, 26, '#fff6c8');
+    g.fillStyle = grad(g, h * .5, h * .72, ['#0f86b0', '#5fd0e0']); g.fillRect(0, h * .5, w, h * .22);
+    g.fillStyle = grad(g, h * .72, h, ['#f6dfae', '#e8c787']); g.fillRect(0, h * .72, w, h);
+    g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; g.beginPath();
+    for (let x = 0; x <= w; x += 6) g.lineTo(x, h * .72 + Math.sin(x * .05) * 3); g.stroke();
+    const ux = w * (.2 + r() * .6), uy = h * .8; g.strokeStyle = '#555'; g.lineWidth = 3; g.beginPath(); g.moveTo(ux, uy - 50); g.lineTo(ux + 4, uy + 30); g.stroke();
+    for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? '#fff' : '#e63946'; g.beginPath(); g.moveTo(ux, uy - 50); g.arc(ux, uy - 50, 50, Math.PI + i * Math.PI / 6, Math.PI + (i + 1) * Math.PI / 6); g.fill(); }
+  }],
+  ['campo de flores', 0, (g, w, h, r) => {
+    g.fillStyle = grad(g, 0, h * .55, ['#7cc4f5', '#e9f6ff']); g.fillRect(0, 0, w, h * .55);
+    ridge(g, r, w, h, h * .5, 4, '#9bd27a', 30);
+    g.fillStyle = grad(g, h * .55, h, ['#6dbb4f', '#2f7a25']); g.fillRect(0, h * .55, w, h);
+    const cs = ['#ff7eb6', '#ffd84a', '#ffffff', '#ff5a5a', '#c18cff'];
+    for (let i = 0; i < 300; i++) { const f = r() ** .7, y = h * .55 + f * h * .45; dot(g, r() * w, y, 1 + f * 6, cs[(r() * cs.length) | 0]); }
+  }],
+  ['deserto', 0, (g, w, h, r) => {
+    g.fillStyle = grad(g, 0, h, ['#ff9e6b', '#ffd6a0']); g.fillRect(0, 0, w, h);
+    dot(g, w * (.2 + r() * .6), h * .35, 46, 'rgba(255,245,210,.9)');
+    ['#e7a462', '#d48a4a', '#b8693a'].forEach((c, L) => {
+      const base = h * (.55 + L * .14), f = .006 + r() * .01, p = r() * 6, a = 14 + L * 6;
+      g.fillStyle = c; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 6) g.lineTo(x, base + Math.sin(x * f + p) * a); g.lineTo(w, h); g.fill();
+    });
+    const cx = w * (.1 + r() * .8), cy = h * .82; g.fillStyle = '#3b4a2a'; g.fillRect(cx - 5, cy - 50, 10, 50); g.fillRect(cx - 18, cy - 34, 8, 18); g.fillRect(cx - 18, cy - 20, 18, 6); g.fillRect(cx + 10, cy - 42, 8, 16); g.fillRect(cx, cy - 30, 18, 6);
+  }],
+  ['aurora', 0, (g, w, h, r) => {
+    g.fillStyle = grad(g, 0, h, ['#020615', '#0b1d3a']); g.fillRect(0, 0, w, h); stars(g, r, w, h * .7, 140);
+    g.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 3; k++) {
+      const p = r() * 6, f = .008 + r() * .01, base = h * (.2 + k * .08), col = k === 1 ? '120,160,255' : '80,255,170';
+      for (let x = 0; x < w; x += 3) { const y = base + Math.sin(x * f + p) * 30 + Math.sin(x * f * 2.3) * 10; const lg = g.createLinearGradient(0, y, 0, y + h * .3); lg.addColorStop(0, `rgba(${col},0)`); lg.addColorStop(.2, `rgba(${col},.22)`); lg.addColorStop(1, `rgba(${col},0)`); g.fillStyle = lg; g.fillRect(x, y, 3, h * .3); }
+    }
+    g.globalCompositeOperation = 'source-over'; ridge(g, r, w, h, h * .78, 12, '#02040a');
+  }],
+  ['luzes', 1, (g, w, h, r) => {
+    g.fillStyle = grad(g, 0, h, ['#1a0f2e', '#0a0a14']); g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 46; i++) dot(g, r() * w, r() * h, 8 + r() * 50, `hsla(${20 + r() * 320},90%,65%,${.12 + r() * .35})`);
+  }],
+];
+function finish(g, w, h, r) {
+  const rg = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .3, w / 2, h / 2, Math.max(w, h) * .75);
+  rg.addColorStop(0, 'rgba(0,0,0,0)'); rg.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = rg; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 3000; i++) { g.fillStyle = r() < .5 ? 'rgba(0,0,0,.07)' : 'rgba(255,255,255,.07)'; g.fillRect(r() * w, r() * h, 1, 1); }
+}
+const phCache = [];
+function placeholder(i) {
+  if (phCache[i]) return phCache[i];
+  const [name, portrait, fn] = KINDS[i % KINDS.length], r = rng(i * 7919 + 13);
+  const c = document.createElement('canvas'); c.width = portrait ? 360 : 480; c.height = portrait ? 480 : 360;
+  const g = c.getContext('2d'); fn(g, c.width, c.height, r); finish(g, c.width, c.height, r);
+  return phCache[i] = { thumb: c, w: c.width, h: c.height, name, user: false };
+}
+
+/* ---------- suas fotos (IndexedDB, opcional) ---------- */
+let userPhotos = [], acervo = [], dbOk = true;
+// fotos do acervo (fotos/fotos.js), carregadas uma vez no começo
+async function loadAcervo() {
+  const list = Array.isArray(window.FOTOS) ? window.FOTOS : [];
+  const out = await Promise.all(list.map(async f => {
+    try { const img = await loadImg(f.src); return { thumb: thumbOf(img), url: f.src, name: String(f.name || ''), place: String(f.place || ''), w: img.naturalWidth, h: img.naturalHeight, user: true, depth: (window.PROFUNDIDADE || {})[f.name] || null }; }
+    catch { return null; }
+  }));
+  acervo = out.filter(Boolean);
+}
+function db() {
+  return new Promise((res, rej) => {
+    const q = indexedDB.open('foto-world', 1);
+    q.onupgradeneeded = () => q.result.createObjectStore('photos', { keyPath: 'id', autoIncrement: true });
+    q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+  });
+}
+async function dbDo(mode, fn) {
+  const d = await db();
+  return new Promise((res, rej) => { const tx = d.transaction('photos', mode), q = fn(tx.objectStore('photos')); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); });
+}
+function thumbOf(img) {
+  const k = Math.min(1, 1024 / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c;
+}
+async function loadImg(src) { const img = new Image(); img.src = src; await img.decode(); return img; }
+async function makeUser(blob, name, id) {
+  const url = URL.createObjectURL(blob), img = await loadImg(url);
+  return { thumb: thumbOf(img), url, name, w: img.naturalWidth, h: img.naturalHeight, user: true, id };
+}
+async function shrink(file) {
+  const src = URL.createObjectURL(file);
+  try {
+    const img = await loadImg(src), k = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise(res => c.toBlob(res, 'image/jpeg', .88));
+  } finally { URL.revokeObjectURL(src); }
+}
+async function addFiles(files) {
+  if (inPhoto) { toast('volte pro museu pra pendurar fotos'); return; }
+  const list = [...files].filter(f => f.type.startsWith('image/'));
+  if (!list.length) return;
+  toast(`pendurando ${list.length} foto${list.length > 1 ? 's' : ''}...`);
+  let ok = 0;
+  for (const f of list) {
+    try {
+      const blob = await shrink(f), name = f.name.replace(/\.[^.]+$/, '');
+      let id = null;
+      if (dbOk) { try { id = await dbDo('readwrite', s => s.add({ name, blob, added: Date.now() })); } catch { dbOk = false; } }
+      userPhotos.push(await makeUser(blob, name, id)); ok++;
+    } catch { /* imagem que o navegador não abre */ }
+  }
+  rebuild();
+  toast(ok ? `${ok} foto${ok > 1 ? 's' : ''} no acervo${dbOk ? '' : ' (só nesta sessão)'}` : 'não consegui abrir essas imagens');
+}
+async function clearUser() {
+  userPhotos.forEach(p => URL.revokeObjectURL(p.url)); userPhotos = [];
+  if (dbOk) try { await dbDo('readwrite', s => s.clear()); } catch { }
+  rebuild(); toast('suas fotos foram retiradas');
+}
+async function loadSaved() {
+  try {
+    const rows = await dbDo('readonly', s => s.getAll());
+    for (const r of rows || []) try { userPhotos.push(await makeUser(r.blob, r.name, r.id)); } catch { }
+    if (userPhotos.length) { rebuild(); toast(`${userPhotos.length} foto${userPhotos.length > 1 ? 's' : ''} suas no acervo`); }
+  } catch { dbOk = false; }
+}
+
+/* ---------- planta do museu (grade de células) ---------- */
+// Entrada (sala 3x3) → galeria principal (corredor reto) → corredores laterais alternando lados
+const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+function layout(wings) {
+  const s = new Set(), add = (i, j) => s.add(i + ',' + j);
+  for (let i = -3; i <= -1; i++) for (let j = -1; j <= 1; j++) add(i, j);
+  for (let i = 0; i <= 2 * wings; i++) add(i, 0);
+  for (let k = 0; k < wings; k++) { const x = 2 * k + 1, sd = k % 2 ? 1 : -1; for (let d = 1; d <= 3; d++) add(x, sd * d); }
+  return s;
+}
+const SIGN = '-3,0,-1,0';
+function faceList(floor) {
+  const has = (i, j) => floor.has(i + ',' + j), seen = new Set(['-2,0']), q = [[-2, 0]], out = [];
+  while (q.length) {
+    const [i, j] = q.shift();
+    for (const [dx, dz] of DIRS) {
+      const ni = i + dx, nj = j + dz;
+      if (!has(ni, nj)) { if (`${i},${j},${dx},${dz}` !== SIGN) out.push({ i, j, dx, dz }); }
+      else if (!seen.has(ni + ',' + nj)) { seen.add(ni + ',' + nj); q.push([ni, nj]); }
+    }
+  }
+  return out;
+}
+function placeName(x, z) {
+  const i = Math.round(x / C), j = Math.round(z / C);
+  if (i < 0) return 'Entrada';
+  if (j === 0) return 'Galeria principal';
+  return 'Corredor ' + ((i - 1) / 2 + 1);
+}
+
+/* ---------- construção do mundo ---------- */
+let world = null, floorSet = new Set(), wallMesh = null, frames = [], pickables = [];
+const isFloor = (x, z) => inPhoto ? photoWalk(x, z) : floorSet.has(Math.round(x / C) + ',' + Math.round(z / C));
+const cellFloor = (i, j) => floorSet.has(i + ',' + j);
+
+function canvasTex(c) { const t = new T.CanvasTexture(c); t.anisotropy = 4; return t; }
+function plaqueTex(text) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 96; const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 512, 96); g.fillStyle = '#222'; g.font = `52px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, 256, 50, 490); return canvasTex(c);
+}
+function signTex() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 640; const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 1024, 640); g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `104px ${FONT}`; g.fillText('meu acervo de fotos', 512, 110);
+  g.strokeStyle = '#111'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(170, 182); g.quadraticCurveTo(512, 196, 860, 178); g.stroke();
+  const lines = TOUCH
+    ? ['joystick: andar', 'arraste a tela pra girar a câmera', '⤒ pula · toque numa foto pra ver', 'vire pra trás e entre no museu']
+    : ['clique na tela e use o mouse pra olhar', 'W A S D andar · ← → girar · shift corre', 'espaço pula · clique ou E vê a foto', 'Esc solta o mouse · botão câmera ajusta'];
+  g.fillStyle = '#444'; g.font = `50px ${FONT}`; lines.forEach((s, i) => g.fillText(s, 512, 270 + i * 70));
+  g.fillStyle = '#999'; g.font = `38px ${FONT}`; g.fillText('+ suas fotos: botão lá em cima', 512, 580);
+  return canvasTex(c);
+}
+
+function faceFrame(f) {
+  const n = new V3(-f.dx, 0, -f.dz), t = new V3(n.z, 0, -n.x);
+  const c = new V3(f.i * C + f.dx * C / 2, 0, f.j * C + f.dz * C / 2);
+  return { n, t, c, rot: Math.atan2(n.x, n.z) };
+}
+
+function dispose(o) {
+  o.traverse(m => {
+    if (m.geometry) m.geometry.dispose();
+    if (m.material && m.material !== INK && m.material !== FAINT && m.material !== BLACK && m.material !== WHITE) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); }
+  });
+}
+
+function buildWorld() {
+  if (world) { scene.remove(world); dispose(world); }
+  boil.length = 0; frames = []; pickables = [];
+  world = new T.Group(); scene.add(world);
+
+  // fotos de verdade primeiro (acervo + as que você adicionou); sem nenhuma, usa as de exemplo
+  const real = acervo.concat(userPhotos);
+  let wings = real.length ? 1 : 3; while (faceList(layout(wings)).length < real.length) wings++;
+  floorSet = layout(wings);
+  const all = faceList(floorSet);
+  // espalha as fotos pelas paredes quando sobra parede
+  const faces = real.length ? real.map((_, i) => all[Math.floor(i * all.length / real.length)]) : all;
+
+  // piso
+  let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
+  floorSet.forEach(k => { const [i, j] = k.split(',').map(Number); minX = Math.min(minX, i); maxX = Math.max(maxX, i); minZ = Math.min(minZ, j); maxZ = Math.max(maxZ, j); });
+  const fw = (maxX - minX + 3) * C, fd = (maxZ - minZ + 3) * C;
+  const floor = new T.Mesh(new T.PlaneGeometry(fw, fd), new T.MeshLambertMaterial({ color: 0xffffff }));
+  floor.rotation.x = -Math.PI / 2; floor.position.set((minX + maxX) / 2 * C, 0, (minZ + maxZ) / 2 * C); world.add(floor);
+  const tiles = [];
+  floorSet.forEach(k => {
+    const [i, j] = k.split(',').map(Number), x0 = i * C - C / 2, z0 = j * C - C / 2;
+    for (let s = 0; s < C; s++) {
+      tiles.push([new V3(x0 + s, .004, z0), new V3(x0 + s, .004, z0 + C)]);
+      tiles.push([new V3(x0, .004, z0 + s), new V3(x0 + C, .004, z0 + s)]);
+    }
+  });
+  world.add(sketch(tiles, FAINT, .012, 1, 1));
+
+  // paredes (uma malha só) + contornos
+  const pos = [], nor = [], segs = [], m4 = new T.Matrix4(), q = new T.Quaternion();
+  const allFaces = [];
+  floorSet.forEach(k => { const [i, j] = k.split(',').map(Number); for (const [dx, dz] of DIRS) if (!cellFloor(i + dx, j + dz)) allFaces.push({ i, j, dx, dz }); });
+  for (const f of allFaces) {
+    const { n, t, c, rot } = faceFrame(f);
+    const g = new T.PlaneGeometry(C, WH).toNonIndexed();
+    m4.compose(new V3(c.x, WH / 2, c.z), q.setFromAxisAngle(new V3(0, 1, 0), rot), new V3(1, 1, 1));
+    g.applyMatrix4(m4);
+    pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); g.dispose();
+    const L = c.clone().addScaledVector(t, -C / 2), R = c.clone().addScaledVector(t, C / 2);
+    segs.push([L.clone().setY(.01), R.clone().setY(.01), n], [L.clone().setY(WH), R.clone().setY(WH), n]);
+    for (const e of [-1, 1]) {
+      const ni = f.i + Math.round(t.x * e), nj = f.j + Math.round(t.z * e);
+      const continues = cellFloor(ni, nj) && !cellFloor(ni + f.dx, nj + f.dz);
+      if (!continues) { const P = c.clone().addScaledVector(t, e * C / 2); segs.push([P.clone().setY(0), P.clone().setY(WH), n]); }
+    }
+  }
+  const wg = new T.BufferGeometry();
+  wg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); wg.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+  wallMesh = new T.Mesh(wg, new T.MeshLambertMaterial({ color: 0xffffff, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+  world.add(wallMesh); world.add(sketch(segs));
+
+  // placa de boas-vindas
+  {
+    const [i, j, dx, dz] = SIGN.split(',').map(Number), { n, c, rot } = faceFrame({ i, j, dx, dz });
+    const sg = new T.Mesh(new T.PlaneGeometry(3.3, 2.06), new T.MeshBasicMaterial({ map: signTex() }));
+    sg.position.set(c.x, FRAME_Y, c.z).addScaledVector(n, .03); sg.rotation.y = rot; world.add(sg);
+  }
+
+  // quadros
+  faces.forEach((f, idx) => {
+    const ph = real.length ? real[idx] : placeholder(idx);
+    const { n, c, rot } = faceFrame(f);
+    const ar = ph.w / ph.h, w = ar >= 1.8 / 1.55 ? 1.8 : 1.55 * ar, h = w / ar;
+    const g = new T.Group(); g.position.set(c.x, FRAME_Y, c.z).addScaledVector(n, .03); g.rotation.y = rot;
+    const tilt = new T.Group(); tilt.rotation.z = rnd(.018); g.add(tilt);
+    const mat = new T.Mesh(new T.PlaneGeometry(w + .24, h + .24), WHITE); tilt.add(mat);
+    const tex = canvasTex(ph.thumb);
+    const photo = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tex })); photo.position.z = .012; tilt.add(photo);
+    const b = .085, o = .16;
+    [[w + o * 2 + b, b, 0, h / 2 + o], [w + o * 2 + b, b, 0, -h / 2 - o], [b, h + o * 2, w / 2 + o, 0], [b, h + o * 2, -w / 2 - o, 0]].forEach(([bw, bh, x, y]) => {
+      const m = new T.Mesh(new T.BoxGeometry(bw, bh, .06), BLACK); m.position.set(x, y, .03); tilt.add(m);
+    });
+    const top = h / 2 + o + b / 2, nail = new V3(0, top + .42, .01);
+    tilt.add(sketch([[nail, new V3(-w / 2 + .1, top, .01)], [nail, new V3(w / 2 - .1, top, .01)]], INK, .01));
+    const nm = new T.Mesh(new T.SphereGeometry(.03, 8, 6), BLACK); nm.position.copy(nail); tilt.add(nm);
+    const label = `${idx + 1} · ${ph.name.length > 20 ? ph.name.slice(0, 19) + '…' : ph.name}`;
+    const pl = new T.Mesh(new T.PlaneGeometry(.95, .18), new T.MeshBasicMaterial({ map: plaqueTex(label) }));
+    pl.position.set(0, -h / 2 - o - .32, .01); g.add(pl);
+    const pb = .475, ph2 = .09, py = pl.position.y;
+    g.add(sketch([[new V3(-pb, py - ph2, .015), new V3(pb, py - ph2, .015)], [new V3(-pb, py + ph2, .015), new V3(pb, py + ph2, .015)], [new V3(-pb, py - ph2, .015), new V3(-pb, py + ph2, .015)], [new V3(pb, py - ph2, .015), new V3(pb, py + ph2, .015)]], INK, .008));
+    world.add(g);
+    const fr = { ph, n: idx + 1, pos: new V3(c.x, FRAME_Y, c.z).addScaledVector(n, .05), normal: n, top: h / 2 + o };
+    const pick = new T.Mesh(new T.PlaneGeometry(w + .7, h + .9), WHITE); pick.visible = false; pick.position.set(0, -.1, .03); g.add(pick);
+    pick.userData.frame = fr; frames.push(fr); pickables.push(pick);
+  });
+}
+function rebuild() {
+  buildWorld();
+  if (!isFloor(P.pos.x, P.pos.z)) { P.pos.set(-1.2 * C, 0, 0); P.heading = -Math.PI / 2; }
+  $('clear').hidden = !userPhotos.length;
+}
+
+/* ---------- boneco palito (mal feito) ---------- */
+function limb(len, r = .03) { const g = new T.CylinderGeometry(r, r * .85, len, 6); g.translate(0, -len / 2, 0); return new T.Mesh(g, BLACK); }
+function makePlayer() {
+  const root = new T.Group(), body = new T.Group(); root.add(body);
+  const hip = new T.Group(); hip.position.y = .62; body.add(hip);
+  const torso = limb(.5, .032); torso.rotation.z = Math.PI + .07; hip.add(torso);
+  const chest = new T.Group(); chest.position.set(-.035, .5, 0); hip.add(chest);
+  const legs = [-1, 1].map(s => {
+    const L = new T.Group(); L.position.x = s * .045; hip.add(L);
+    L.add(limb(.31)); const knee = new T.Group(); knee.position.y = -.31; L.add(knee); knee.add(limb(.31));
+    const foot = new T.Mesh(new T.CylinderGeometry(.026, .026, .11, 6), BLACK); foot.rotation.x = Math.PI / 2; foot.position.set(0, -.31, .045); knee.add(foot);
+    return { L, knee };
+  });
+  const arms = [-1, 1].map(s => {
+    const S = new T.Group(); S.position.set(s * .03, -.07, 0); chest.add(S);
+    const up = s > 0 ? .21 : .25; S.add(limb(up, .027));
+    const E = new T.Group(); E.position.y = -up; S.add(E); E.add(limb(s > 0 ? .2 : .23, .025));
+    return { S, E, s };
+  });
+  const neck = limb(.09, .028); neck.rotation.z = Math.PI; chest.add(neck);
+  const head = new T.Group(); head.position.set(.025, .25, 0); chest.add(head);
+  const skull = new T.Mesh(new T.SphereGeometry(.17, 16, 12), WHITE); skull.scale.set(1.04, 1.1, .95); head.add(skull);
+  const ol = new T.Mesh(new T.SphereGeometry(.17, 16, 12), new T.MeshBasicMaterial({ color: 0x111111, side: T.BackSide })); ol.scale.set(1.17, 1.22, 1.08); head.add(ol);
+  [[-.06, .03, .025], [.065, .02, .018]].forEach(([x, y, r]) => { const e = new T.Mesh(new T.SphereGeometry(r, 8, 6), BLACK); e.position.set(x, y, .155); head.add(e); });
+  const mouth = new T.Mesh(new T.CylinderGeometry(.012, .012, .08, 5), BLACK); mouth.rotation.z = Math.PI / 2 + .25; mouth.position.set(.02, -.075, .152); head.add(mouth);
+  [[-.04, .2, -.4], [.035, .2, .3]].forEach(([x, y, a]) => { const hm = new T.Mesh(new T.CylinderGeometry(.012, .012, .11, 5), BLACK); hm.position.set(x, y, 0); hm.rotation.z = a; head.add(hm); });
+  const shadow = new T.Mesh(new T.CircleGeometry(.32, 20), new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: .1, depthWrite: false }));
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = .012;
+  scene.add(root); scene.add(shadow);
+  return { root, body, hip, torso, legs, arms, head, shadow };
+}
+const P = { pos: new V3(-1.2 * C, 0, 0), heading: -Math.PI / 2, v: 0, vy: 0, phase: 0, rig: null, gy: 0 };
+
+/* ---------- controles ---------- */
+const K = {}, pressed = {}, joy = { x: 0, y: 0 };
+const KEYMAP = { ArrowUp: 'fwd', KeyW: 'fwd', ArrowDown: 'back', KeyS: 'back', ArrowLeft: 'camL', KeyA: 'left', ArrowRight: 'camR', KeyD: 'right', Space: 'jump', KeyE: 'act', Enter: 'act', ShiftLeft: 'run', ShiftRight: 'run' };
+addEventListener('keydown', e => {
+  if (busy) { e.preventDefault(); return; }
+  if (!viewer.hidden && viewing && viewing.ph.depth && ['KeyW', 'ArrowUp'].includes(e.code)) { e.preventDefault(); enterPhoto(viewing); return; }
+  if (!viewer.hidden && e.target.id === 'venter' && (e.code === 'Enter' || e.code === 'Space')) return;
+  if (!viewer.hidden) { if (['Escape', 'KeyE', 'Enter', 'Space', 'ArrowDown', 'KeyS'].includes(e.code)) { e.preventDefault(); closeViewer(); } return; }
+  const k = KEYMAP[e.code]; if (!k) return;
+  e.preventDefault(); if (!K[k] && !e.repeat) pressed[k] = true; K[k] = true;
+});
+addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) K[k] = false; });
+addEventListener('blur', () => { for (const k in K) K[k] = false; });
+
+document.querySelectorAll('#btns button').forEach(b => {
+  const k = b.dataset.k;
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault(); if (!viewer.hidden) { closeViewer(); return; }
+    if (k === 'act' && (aimed || near)) { openViewer(aimed || near); return; }
+    pressed[k] = true; K[k] = true; b.classList.add('on');
+  });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => b.addEventListener(t, () => { K[k] = false; b.classList.remove('on'); }));
+  b.addEventListener('contextmenu', e => e.preventDefault());
+});
+{
+  const el = $('joy'), knob = $('knob'); let id = null;
+  const move = e => {
+    const r = el.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    const d = Math.hypot(dx, dy), m = Math.min(d, 46) / (d || 1);
+    knob.style.transform = `translate(${dx * m}px,${dy * m}px)`; joy.x = dx * m / 46; joy.y = -dy * m / 46;
+  };
+  el.addEventListener('pointerdown', e => { id = e.pointerId; el.setPointerCapture(id); move(e); });
+  el.addEventListener('pointermove', e => { if (e.pointerId === id) move(e); });
+  const end = e => { if (e.pointerId !== id) return; id = null; joy.x = joy.y = 0; knob.style.transform = ''; };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+}
+
+/* câmera: mouse preso na tela (pointer lock); se o navegador não deixar, arrasta */
+const cam = { yaw: -Math.PI / 2, pitch: .28, ty: -Math.PI / 2, tp: .28, dist: innerWidth < innerHeight ? 4.6 : 3.8, cur: 3.8, last: -1e9 };
+const prefs = { sens: 1, inv: false, dist: cam.dist };
+try { Object.assign(prefs, JSON.parse(localStorage.getItem('foto-world-cam') || '{}')); } catch { }
+cam.dist = prefs.dist;
+const savePrefs = () => { try { localStorage.setItem('foto-world-cam', JSON.stringify(prefs)); } catch { } };
+let locked = false, lockFailed = false, drag = null, aimed = null;
+const cvs = renderer.domElement, ray = new T.Raycaster(), cross = $('cross'), lockHint = $('lockhint');
+function look(dx, dy) {
+  const k = .0021 * prefs.sens;
+  cam.ty -= dx * k; cam.tp = Math.max(-.35, Math.min(.85, cam.tp + dy * k * (prefs.inv ? -1 : 1)));
+  cam.last = performance.now();
+}
+function lockUi() {
+  if (locked) $('camPanel').hidden = true;
+  cross.hidden = !locked || !viewer.hidden;
+  lockHint.hidden = TOUCH || locked || !viewer.hidden;
+  lockHint.textContent = lockFailed ? 'arraste o mouse pra girar a câmera' : 'clique na tela pra controlar a câmera com o mouse';
+}
+function requestLock() {
+  if (TOUCH || lockFailed || locked || !cvs.requestPointerLock) { if (!cvs.requestPointerLock) { lockFailed = true; lockUi(); } return; }
+  try { const r = cvs.requestPointerLock(); if (r && r.catch) r.catch(() => { lockFailed = true; lockUi(); }); }
+  catch { lockFailed = true; lockUi(); }
+}
+document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cvs; lockUi(); });
+document.addEventListener('pointerlockerror', () => { lockFailed = true; lockUi(); });
+// ignora saltos absurdos (bug conhecido de alguns navegadores com o mouse preso)
+document.addEventListener('mousemove', e => { if (locked && Math.abs(e.movementX) < 250 && Math.abs(e.movementY) < 250) look(e.movementX, e.movementY); });
+
+function frameAt(x, y) {
+  if (inPhoto) return null;
+  ray.setFromCamera(new T.Vector2(x / innerWidth * 2 - 1, -y / innerHeight * 2 + 1), camera); ray.far = 12;
+  const hit = ray.intersectObjects([wallMesh, ...pickables], false)[0];
+  return hit && hit.object.userData.frame || null;
+}
+cvs.addEventListener('pointerdown', e => {
+  if (locked) { if (e.button === 0 && aimed) openViewer(aimed); return; }
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() };
+  cvs.setPointerCapture(e.pointerId);
+});
+cvs.addEventListener('pointermove', e => {
+  if (locked || !drag || e.pointerId !== drag.id) return;
+  const k = e.pointerType === 'touch' ? 1.5 : 1.2;
+  look((e.clientX - drag.x) * k, (e.clientY - drag.y) * k);
+  drag.x = e.clientX; drag.y = e.clientY;
+});
+cvs.addEventListener('pointerup', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const click = Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 8 && performance.now() - drag.t < 500;
+  drag = null;
+  if (!click || !viewer.hidden) return;
+  const f = frameAt(e.clientX, e.clientY);
+  if (f) openViewer(f); else requestLock();
+});
+cvs.addEventListener('pointercancel', () => { drag = null; });
+cvs.addEventListener('wheel', e => { e.preventDefault(); cam.dist = prefs.dist = Math.max(2, Math.min(6, cam.dist + e.deltaY * .003)); $('distR').value = cam.dist; savePrefs(); }, { passive: false });
+{
+  const panel = $('camPanel'), sens = $('sens'), inv = $('invY'), dr = $('distR');
+  sens.value = prefs.sens; inv.checked = prefs.inv; dr.value = prefs.dist;
+  $('camBtn').onclick = () => { panel.hidden = !panel.hidden; };
+  sens.oninput = () => { prefs.sens = +sens.value; savePrefs(); };
+  inv.onchange = () => { prefs.inv = inv.checked; savePrefs(); };
+  dr.oninput = () => { cam.dist = prefs.dist = +dr.value; savePrefs(); };
+}
+
+function openViewer(f) {
+  const ph = f.ph;
+  if (!ph.url) ph.url = ph.thumb.toDataURL('image/jpeg', .92);
+  vimg.src = ph.url; viewing = f;
+  $('venter').hidden = !ph.depth; $('vsoon').textContent = ph.depth ? (TOUCH ? 'toque pra entrar na foto' : 'W ou ↑ também entram') : 'só as fotos do acervo têm caminho pra dentro (por enquanto)';
+  vcap.textContent = `n.º ${f.n} · ${ph.user ? ph.name : 'exemplo: ' + ph.name}${ph.place ? ' — ' + ph.place : ''}`;
+  viewer.hidden = false; hintEl.hidden = true; for (const k in K) K[k] = false;
+  if (locked) document.exitPointerLock();
+  lockUi();
+  $('vclose').focus({ preventScroll: true });
+}
+function closeViewer() { viewer.hidden = true; lockUi(); }
+$('vclose').onclick = closeViewer;
+viewer.addEventListener('click', e => { if (e.target === viewer) closeViewer(); });
+
+/* ---------- jogo ---------- */
+let near = null, time = 0, tickN = -1, place = '', jumpBuf = 0;
+const vel = new V3(), follow = new V3(), camPos = new V3(), camLook = new V3(), tmp = new V3();
+const angLerp = (a, b, t) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return a + d * t; };
+
+function free(x, z) {
+  for (let a = 0; a < 8; a++) if (!isFloor(x + Math.cos(a * Math.PI / 4) * RAD, z + Math.sin(a * Math.PI / 4) * RAD)) return false;
+  return true;
+}
+
+function update(dt) {
+  const open = !viewer.hidden || busy, now = performance.now();
+  // entrada relativa à câmera: W vai pra onde a câmera olha
+  const ix = open ? 0 : (K.right ? 1 : 0) - (K.left ? 1 : 0) + joy.x;
+  const iz = open ? 0 : (K.fwd ? 1 : 0) - (K.back ? 1 : 0) + joy.y;
+  const mag = Math.min(1, Math.hypot(ix, iz));
+  // giro da câmera suavizado (o mouse manda no alvo, a câmera segue rapidinho)
+  if (!open) cam.ty += ((K.camL ? 1 : 0) - (K.camR ? 1 : 0)) * 2.4 * dt;
+  const sm = 1 - Math.exp(-dt * 20);
+  cam.yaw = angLerp(cam.yaw, cam.ty, sm); cam.pitch += (cam.tp - cam.pitch) * sm;
+  const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw);
+  let mx = fx * iz - fz * ix, mz = fz * iz + fx * ix; const ml = Math.hypot(mx, mz);
+  if (ml > 0) { mx = mx / ml * mag; mz = mz / ml * mag; }
+  const gy = P.gy = groundY(P.pos.x, P.pos.z), ground = P.pos.y <= gy + .001, sp = SPEED * (K.run ? 1.7 : 1);
+  const acc = ground ? (ml > 0 ? 11 : 15) : 3.5;
+  vel.x += (mx * sp - vel.x) * Math.min(1, dt * acc); vel.z += (mz * sp - vel.z) * Math.min(1, dt * acc);
+  if (free(P.pos.x + vel.x * dt, P.pos.z)) P.pos.x += vel.x * dt; else vel.x *= .2;
+  if (free(P.pos.x, P.pos.z + vel.z * dt)) P.pos.z += vel.z * dt; else vel.z *= .2;
+  P.v = Math.hypot(vel.x, vel.z);
+  if (ml > .05) P.heading = angLerp(P.heading, Math.atan2(mx, mz), 1 - Math.exp(-dt * 14));
+
+  if (pressed.jump) jumpBuf = .15; else jumpBuf -= dt;
+  if (!open && jumpBuf > 0 && ground) { P.vy = JUMP; jumpBuf = 0; }
+  P.vy -= GRAV * dt; P.pos.y += P.vy * dt;
+  const gy2 = P.gy = groundY(P.pos.x, P.pos.z); // o chão da foto não é plano: o boneco acompanha
+  if (P.pos.y <= gy2 || (ground && P.vy <= 0 && P.pos.y - gy2 < .35)) { P.pos.y = gy2; P.vy = 0; }
+  if (inPhoto && !inPhoto.leaving && !busy && Math.abs(P.pos.x - inPhoto.portal.x) < .9 && P.pos.z > inPhoto.portal.z - .45) exitPhoto();
+  P.phase += P.v * dt * 3.2;
+
+  // no celular a câmera vai voltando devagar pra trás do boneco
+  if (TOUCH && P.v > .5 && now - cam.last > 1200) cam.ty = angLerp(cam.ty, P.heading, dt * .8);
+
+  // câmera orbital: gira em volta do boneco e sempre olha pra ele
+  follow.x += (P.pos.x - follow.x) * (1 - Math.exp(-dt * 14));
+  follow.z += (P.pos.z - follow.z) * (1 - Math.exp(-dt * 14));
+  follow.y += (P.pos.y - follow.y) * (1 - Math.exp(-dt * 5));
+  camLook.set(follow.x, 1.85 + follow.y * .7, follow.z);
+  const cp = Math.cos(cam.pitch), spch = Math.sin(cam.pitch);
+  const dir = new V3(-fx * cp, spch, -fz * cp);
+  // distância livre: vários raios (tipo uma bolinha) pra não dar tranco nas paredes
+  let want = cam.dist;
+  if (dir.y > .01 && !inPhoto) want = Math.min(want, (WH - .2 - camLook.y) / dir.y);
+  if (dir.y < -.01) want = Math.min(want, (camLook.y - .25 - P.gy) / -dir.y);
+  const side = new V3(-fz, 0, fx).multiplyScalar(.22), up = new V3(0, .22, 0);
+  if (!inPhoto) for (const o of [null, side, side.clone().negate(), up, up.clone().negate()]) {
+    const org = o ? camLook.clone().add(o) : camLook;
+    ray.set(org, dir); ray.far = want + .35;
+    const h = ray.intersectObject(wallMesh, false)[0];
+    if (h) want = Math.min(want, h.distance - .35);
+  }
+  want = Math.max(.4, want);
+  cam.cur += (want - cam.cur) * (1 - Math.exp(-dt * (want < cam.cur ? 28 : 4)));
+  camPos.copy(camLook).addScaledVector(dir, cam.cur);
+  camera.position.copy(camPos);
+  if (inPhoto) inPhoto.portalG.visible = camPos.z < inPhoto.portal.z - .2;
+  camera.lookAt(camLook.x, camLook.y - (camera.aspect < 1 ? .35 : 0), camLook.z);
+  P.rig.root.visible = cam.cur > 1.1;
+
+  // o que dá pra ver: a mira (mouse preso) ou o quadro mais perto na frente do boneco
+  aimed = locked && !open ? frameAt(innerWidth / 2, innerHeight / 2) : null;
+  near = null; let best = 2.8;
+  const hv = new V3(Math.sin(P.heading), 0, Math.cos(P.heading));
+  for (const f of inPhoto ? [] : frames) {
+    tmp.set(P.pos.x - f.pos.x, 0, P.pos.z - f.pos.z);
+    const d = tmp.length(); if (d > best || tmp.dot(f.normal) < .3) continue;
+    if (-tmp.dot(hv) / d < .1 && -tmp.dot(new V3(fx, 0, fz)) / d < .3) continue;
+    best = d; near = f;
+  }
+  if (!open && pressed.act && (aimed || near)) openViewer(aimed || near);
+  for (const k in pressed) pressed[k] = false;
+
+  const nm = inPhoto ? inPhoto.title : placeName(P.pos.x, P.pos.z); if (nm !== place) { place = nm; hud.textContent = nm; }
+}
+
+function animate() {
+  const r = P.rig, m = Math.min(1, P.v / SPEED), air = P.pos.y > P.gy + .01, ph = P.phase;
+  r.root.position.copy(P.pos); r.root.rotation.y = P.heading;
+  r.shadow.position.set(P.pos.x, P.gy + .03, P.pos.z); const sc = Math.max(.4, 1 - (P.pos.y - P.gy) / 2); r.shadow.scale.set(sc, sc, sc);
+  r.body.position.y = air ? 0 : -Math.abs(Math.sin(ph)) * .035 * m + Math.sin(time * 2.2) * .006 * (1 - m);
+  r.legs.forEach(({ L, knee }, s) => {
+    if (air) { L.rotation.x = s ? .5 : -.9; knee.rotation.x = s ? 1.3 : .6; return; }
+    L.rotation.x = Math.sin(ph + s * Math.PI) * .6 * m;
+    knee.rotation.x = Math.max(0, Math.sin(ph + s * Math.PI + 1.2)) * 1.1 * m;
+  });
+  r.arms.forEach(({ S, E, s }, i) => {
+    if (air) { S.rotation.set(-.3, 0, s * 2.5); E.rotation.x = -.3; return; }
+    S.rotation.set(-Math.sin(ph + i * Math.PI) * .75 * m, 0, s * (.2 + Math.sin(time * 1.7 + i) * .04 * (1 - m)));
+    E.rotation.x = -(.25 + .45 * m);
+  });
+  r.hip.rotation.x = .08 * m + (P.v > SPEED * 1.2 ? .1 : 0);
+}
+
+function jitterRig() {
+  const r = P.rig;
+  r.torso.rotation.z = Math.PI + .07 + rnd(.025);
+  r.head.rotation.z = rnd(.05); r.head.position.x = .025 + rnd(.006);
+}
+
+function updateHint() {
+  const f = aimed || near;
+  if (!f || !viewer.hidden) { hintEl.hidden = true; return; }
+  tmp.copy(f.pos).setY(FRAME_Y + f.top + .15).project(camera);
+  if (tmp.z > 1) { hintEl.hidden = true; return; }
+  hintEl.hidden = false;
+  hintEl.textContent = TOUCH ? 'toque na foto · ver' : aimed ? 'clique · ver foto' : 'E · ver foto';
+  hintEl.style.left = (tmp.x * .5 + .5) * innerWidth + 'px'; hintEl.style.top = (-tmp.y * .5 + .5) * innerHeight + 'px';
+}
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; time += dt;
+  update(dt); animate();
+  const tk = Math.floor(time * 7);
+  if (tk !== tickN) { tickN = tk; const v = tk % 3; for (const g of boil) g.children.forEach((c, i) => c.visible = i === v); jitterRig(); }
+  updateHint();
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+
+/* ---------- entrar na foto ---------- */
+// A profundidade de cada ponto da foto (fotos/profundidade.js, calculada por
+// um modelo de IA em tools/gerar_profundidade.py) vira um relevo 3D visto do
+// lugar de onde a foto foi tirada. O chão é achado procurando o plano que
+// mais combina com a parte de baixo da foto; onde há chão visível dá pra
+// andar, e o que fica de pé (árvores, bichos, barcos) vira obstáculo.
+let inPhoto = null, busy = false, viewing = null;
+const PH_NEAR = 2.2, PH_FAR = 70, CELL = .3, GW = 240, GD = 200; // grade de 72 m x 60 m
+const gIdx = (x, z) => { const i = Math.floor(x / CELL + GW / 2), j = Math.floor(-z / CELL + 10); return i < 0 || j < 0 || i >= GW || j >= GD ? -1 : j * GW + i; };
+function photoWalk(x, z) { const k = gIdx(x, z); return k >= 0 && inPhoto.walk[k] === 1; }
+function groundY(x, z) { if (!inPhoto) return 0; const k = gIdx(x, z); return k >= 0 && inPhoto.walk[k] ? inPhoto.gh[k] : P.pos.y; }
+
+function fadedTexture(ph, blur = 0) {
+  // a foto vai sumindo no branco nas bordas, como papel
+  const src = ph.thumb, c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+  const g = c.getContext('2d');
+  if (blur) { g.filter = `blur(${blur}px)`; g.drawImage(src, -blur, -blur, src.width + blur * 2, src.height + blur * 2); g.filter = 'none'; }
+  else g.drawImage(src, 0, 0);
+  const W = c.width, H = c.height, e = Math.round(Math.min(W, H) * .07);
+  for (const [x0, y0, x1, y1, rx, ry, rw, rh] of [[0, 0, e, 0, 0, 0, e, H], [W, 0, W - e, 0, W - e, 0, e, H], [0, 0, 0, e, 0, 0, W, e], [0, H, 0, H - e, 0, H - e, W, e]]) {
+    const lg = g.createLinearGradient(x0, y0, x1, y1); lg.addColorStop(0, 'rgba(255,255,255,1)'); lg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = lg; g.fillRect(rx, ry, rw, rh);
+  }
+  return canvasTex(c);
+}
+
+async function buildPhotoScene(ph) {
+  const dimg = await loadImg(ph.depth), dw = dimg.naturalWidth, dh = dimg.naturalHeight, N = dw * dh;
+  const dc = document.createElement('canvas'); dc.width = dw; dc.height = dh;
+  const dctx = dc.getContext('2d', { willReadFrequently: true }); dctx.drawImage(dimg, 0, 0);
+  const px = dctx.getImageData(0, 0, dw, dh).data, Z = new Float32Array(N);
+  const ka = 1 / PH_NEAR - 1 / PH_FAR, kb = 1 / PH_FAR;
+  for (let i = 0; i < N; i++) Z[i] = 1 / (((px[i * 4] << 8) | px[i * 4 + 1]) / 65535 * ka + kb);
+  // câmera da foto: ~60° no lado maior
+  const fl = Math.max(dw, dh) / 2 / Math.tan(Math.PI / 6), cx = (dw - 1) / 2, cy = (dh - 1) / 2;
+  const pos = new Float32Array(N * 3);
+  for (let v = 0, i = 0; v < dh; v++) for (let u = 0; u < dw; u++, i++) { const z = Z[i]; pos[i * 3] = (u - cx) / fl * z; pos[i * 3 + 1] = -(v - cy) / fl * z; pos[i * 3 + 2] = -z; }
+
+  // chão: plano que mais combina com a metade de baixo da foto (RANSAC)
+  const r = rng(1234), cand = [];
+  for (let v = Math.floor(dh * .5); v < dh; v += 2) for (let u = 0; u < dw; u += 2) cand.push(v * dw + u);
+  const at = i => new V3(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
+  let best = null, bestN = 0;
+  for (let it = 0; it < 500; it++) {
+    const A = at(cand[(r() * cand.length) | 0]), B = at(cand[(r() * cand.length) | 0]), Cc = at(cand[(r() * cand.length) | 0]);
+    const n = B.clone().sub(A).cross(Cc.clone().sub(A)); if (n.lengthSq() < 1e-10) continue;
+    n.normalize(); if (n.y < 0) n.negate(); if (n.y < .55) continue;
+    const c = -n.dot(A); if (c <= .05) continue; // o plano tem que estar embaixo da câmera
+    let cnt = 0;
+    for (let k = 0; k < cand.length; k += 3) { const i = cand[k]; if (Math.abs(n.x * pos[i * 3] + n.y * pos[i * 3 + 1] + n.z * pos[i * 3 + 2] + c) < .035 * Z[i] + .04) cnt++; }
+    if (cnt > bestN) { bestN = cnt; best = { n, c }; }
+  }
+  const found = best && bestN > cand.length / 3 * .2;
+  const n = found ? best.n : new V3(0, 1, 0), camH = found ? best.c : 1.6;
+  // gira o chão pra ficar reto e põe a câmera da foto a 1,6 m de altura (escala de gente)
+  const s = 1.6 / camH, M = new T.Matrix4().makeTranslation(0, 1.6, 0)
+    .multiply(new T.Matrix4().makeScale(s, s, s)).multiply(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(n, new V3(0, 1, 0))));
+  const tv = new V3();
+  for (let i = 0; i < N; i++) { tv.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]).applyMatrix4(M); pos[i * 3] = tv.x; pos[i * 3 + 1] = tv.y; pos[i * 3 + 2] = tv.z; }
+
+  // malha: dois triângulos por quadradinho, sem esticar onde a profundidade dá um salto
+  const uv = new Float32Array(N * 2);
+  for (let v = 0, i = 0; v < dh; v++) for (let u = 0; u < dw; u++, i++) { uv[i * 2] = u / (dw - 1); uv[i * 2 + 1] = 1 - v / (dh - 1); }
+  const idx = [], ok = (a, b, c) => { const lo = Math.min(Z[a], Z[b], Z[c]), hi = Math.max(Z[a], Z[b], Z[c]); return hi - lo < lo * .09 + .15; };
+  for (let v = 0; v < dh - 1; v++) for (let u = 0; u < dw - 1; u++) {
+    const a = v * dw + u, b = a + 1, c = a + dw, d = c + 1;
+    if (ok(a, c, b)) idx.push(a, c, b);
+    if (ok(b, c, d)) idx.push(b, c, d);
+  }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.BufferAttribute(uv, 2));
+  geo.setIndex(N > 65535 ? new T.Uint32BufferAttribute(idx, 1) : new T.Uint16BufferAttribute(idx, 1));
+  const group = new T.Group();
+  group.add(new T.Mesh(geo, new T.MeshBasicMaterial({ map: fadedTexture(ph), side: T.DoubleSide })));
+  {
+    // vista do lugar de onde a foto foi tirada, o fundo cai certinho atrás de cada buraco
+    const zb = PH_FAR * 1.15, corners = [[0, 0], [dw - 1, 0], [0, dh - 1], [dw - 1, dh - 1]].map(([u, v]) => new V3((u - cx) / fl * zb, -(v - cy) / fl * zb, -zb).applyMatrix4(M));
+    const bg = new T.BufferGeometry();
+    bg.setAttribute('position', new T.Float32BufferAttribute(corners.flatMap(c => [c.x, c.y, c.z]), 3));
+    bg.setAttribute('uv', new T.Float32BufferAttribute([0, 1, 1, 1, 0, 0, 1, 0], 2));
+    bg.setIndex([0, 2, 1, 1, 2, 3]);
+    group.add(new T.Mesh(bg, new T.MeshBasicMaterial({ map: fadedTexture(ph, 10), side: T.DoubleSide })));
+  }
+
+  // onde dá pra andar: grade de 30 cm com chão visível e nada de pé em cima
+  const gsum = new Float32Array(GW * GD), gcnt = new Uint16Array(GW * GD), blk = new Uint16Array(GW * GD);
+  for (let i = 0; i < N; i++) {
+    const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+    if (x * x + z * z > 30 * 30) continue;
+    const k = gIdx(x, z); if (k < 0) continue;
+    if (y > -.6 && y < .45) { gsum[k] += y; gcnt[k]++; } else if (y >= .45 && y < 2.4) blk[k]++;
+  }
+  let walk = new Uint8Array(GW * GD);
+  for (let k = 0; k < walk.length; k++) walk[k] = gcnt[k] > 0 && blk[k] < 2 ? 1 : 0;
+  // fecha buraquinhos (o chão longe tem poucos pontos)
+  const w2 = walk.slice();
+  for (let j = 1; j < GD - 1; j++) for (let i = 1; i < GW - 1; i++) {
+    const k = j * GW + i; if (walk[k] || blk[k] >= 2) continue;
+    let nb = 0; for (const o of [1, -1, GW, -GW, GW + 1, GW - 1, -GW + 1, -GW - 1]) nb += walk[k + o];
+    if (nb >= 4) w2[k] = 1;
+  }
+  walk = w2;
+  const gh = new Float32Array(GW * GD);
+  for (let k = 0; k < gh.length; k++) if (walk[k]) {
+    if (gcnt[k]) gh[k] = gsum[k] / gcnt[k];
+    else { let s2 = 0, c2 = 0; for (const o of [1, -1, GW, -GW]) if (gcnt[k + o]) { s2 += gsum[k + o] / gcnt[k + o]; c2++; } gh[k] = c2 ? s2 / c2 : 0; }
+  }
+  // ponto de chegada: o chão andável mais perto da câmera da foto
+  let spawn = null, bd = 1e9, area = 0;
+  const room = k => { // quanto do círculo de ~1,5 m em volta é chão livre
+    const i0 = k % GW, j0 = Math.floor(k / GW); let c = 0, t = 0;
+    for (let dj = -5; dj <= 5; dj++) for (let di = -5; di <= 5; di++) if (di * di + dj * dj <= 25) { t++; const i = i0 + di, j = j0 + dj; if (i >= 0 && j >= 0 && i < GW && j < GD) c += walk[j * GW + i]; }
+    return c / t;
+  };
+  for (let k = 0; k < walk.length; k++) if (walk[k]) {
+    area++;
+    const x = ((k % GW) - GW / 2 + .5) * CELL, z = -((Math.floor(k / GW) - 10 + .5) * CELL);
+    const d = Math.hypot(x, z + 1.5); if (d > 14 || d > bd) continue;
+    const free = room(k), score = d + (free < .9 ? (1 - free) * 25 : 0);
+    if (score < bd) { bd = score; spawn = new V3(x, gh[k], z); }
+  }
+  const P3 = new T.Group(); group.add(P3);
+  const mark = (x, z, y) => { const k = gIdx(x, z); if (k >= 0) { walk[k] = 1; gh[k] = y; } };
+  if (!spawn || area < 60) {
+    // sem chão pra andar (copas de árvore, céu...): um mirante de papel na frente da foto
+    spawn = new V3(0, 0, -1.2);
+    for (let x = -2.4; x <= 2.4; x += CELL / 2) for (let z = -3.6; z <= 1.4; z += CELL / 2) if (Math.hypot(x, z + 1.1) < 2.5) mark(x, z, 0);
+    const disc = new T.Mesh(new T.CircleGeometry(2.5, 40), WHITE); disc.rotation.x = -Math.PI / 2; disc.position.set(0, .002, -1.1); P3.add(disc);
+    const ring = []; for (let a = 0; a < 40; a++) { const a0 = a / 40 * Math.PI * 2, a1 = (a + 1) / 40 * Math.PI * 2; ring.push([new V3(Math.cos(a0) * 2.5, .01, -1.1 + Math.sin(a0) * 2.5), new V3(Math.cos(a1) * 2.5, .01, -1.1 + Math.sin(a1) * 2.5)]); }
+    P3.add(sketch(ring, INK, .02));
+  }
+  // portal de volta: uma moldura atrás de quem chega, com um caminho até ela
+  const portal = spawn.clone().add(new V3(0, 0, 2.3)); let portalG = null;
+  // caminho até o portal, mais largo perto dele (funil), pra ser fácil de acertar
+  for (let t = 0; t <= 1; t += .04) { const half = .5 + .7 * t; for (let dx = -half; dx <= half; dx += CELL / 2) mark(spawn.x + dx, spawn.z + 2.3 * t + .2, spawn.y); }
+  portal.y = spawn.y;
+  {
+    const g = new T.Group(); g.position.copy(portal); g.rotation.y = Math.PI; group.add(g); portalG = g;
+    const w = 1.15, hh = 1.75, b = .09, o = .1;
+    const c = document.createElement('canvas'); c.width = 384; c.height = 584; const x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, 384, 584); x.fillStyle = '#111'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = `64px ${FONT}`; x.fillText('museu', 192, 250); x.font = `40px ${FONT}`; x.fillStyle = '#555'; x.fillText('ande até aqui', 192, 330); x.fillText('pra voltar', 192, 372);
+    x.strokeStyle = '#111'; x.lineWidth = 5; x.lineCap = 'round'; x.beginPath(); x.moveTo(120, 170); x.quadraticCurveTo(192, 120, 264, 170); x.moveTo(250, 150); x.lineTo(264, 170); x.lineTo(240, 178); x.stroke();
+    const inner = new T.Mesh(new T.PlaneGeometry(w, hh), new T.MeshBasicMaterial({ map: canvasTex(c), side: T.DoubleSide })); inner.position.y = hh / 2 + .15; g.add(inner);
+    [[w + o * 2 + b, b, 0, hh + o], [w + o * 2 + b, b, 0, -o], [b, hh + o * 2, w / 2 + o, hh / 2], [b, hh + o * 2, -w / 2 - o, hh / 2]].forEach(([bw, bh2, x2, y2]) => {
+      const m = new T.Mesh(new T.BoxGeometry(bw, bh2, .08), BLACK); m.position.set(x2, y2 + .15, 0); g.add(m);
+    });
+  }
+  return { group, walk, gh, spawn, portal, portalG, title: ph.name };
+}
+
+const flash = $('flash');
+const fade = on => new Promise(res => { flash.classList.toggle('on', on); setTimeout(res, 470); });
+async function enterPhoto(f) {
+  if (busy || inPhoto || !f.ph.depth) return;
+  busy = true; closeViewer();
+  if (locked) document.exitPointerLock();
+  await fade(true);
+  let built;
+  try { built = await buildPhotoScene(f.ph); }
+  catch { busy = false; await fade(false); toast('não consegui entrar nessa foto'); return; }
+  built.back = { pos: P.pos.clone(), heading: P.heading, yaw: cam.ty, pitch: cam.tp };
+  inPhoto = built;
+  world.visible = false; scene.add(built.group);
+  scene.fog = null; camera.far = 400; camera.updateProjectionMatrix();
+  P.pos.copy(built.spawn); P.vy = 0; vel.set(0, 0, 0); P.heading = Math.PI; P.gy = built.spawn.y;
+  cam.ty = cam.yaw = Math.PI; cam.tp = cam.pitch = .12; cam.cur = 1;
+  follow.copy(P.pos);
+  $('exitBtn').hidden = false; $('file').disabled = true; document.querySelector('label[for=file]').hidden = true;
+  busy = false; await fade(false);
+  toast('ande à vontade · a moldura atrás de você volta pro museu');
+}
+async function exitPhoto() {
+  if (!inPhoto || busy) return;
+  busy = true; inPhoto.leaving = true;
+  await fade(true);
+  const b = inPhoto.back;
+  scene.remove(inPhoto.group); dispose(inPhoto.group); inPhoto = null;
+  world.visible = true; scene.fog = museumFog; camera.far = 80; camera.updateProjectionMatrix();
+  P.pos.copy(b.pos); P.vy = 0; vel.set(0, 0, 0); P.heading = b.heading; P.gy = 0;
+  cam.ty = cam.yaw = b.yaw; cam.tp = cam.pitch = b.pitch; follow.copy(P.pos);
+  $('exitBtn').hidden = true; $('file').disabled = false; document.querySelector('label[for=file]').hidden = false;
+  busy = false; await fade(false);
+}
+const museumFog = scene.fog;
+$('venter').onclick = () => { if (viewing) enterPhoto(viewing); };
+$('exitBtn').onclick = () => exitPhoto();
+
+/* ---------- interface ---------- */
+let tt;
+function toast(s) { toastEl.textContent = s; toastEl.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => toastEl.classList.remove('on'), 2600); }
+$('file').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
+let clearArm = 0;
+$('clear').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if (Date.now() - clearArm < 3000) { clearArm = 0; b.textContent = 'limpar'; clearUser(); return; }
+  clearArm = Date.now(); b.textContent = 'tirar todas?'; setTimeout(() => { b.textContent = 'limpar'; }, 3000);
+});
+// tela cheia (Android e navegadores que deixam; no iPhone, use "Adicionar à Tela de Início")
+{
+  const fs = $('fsBtn'), standalone = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
+  fs.hidden = !(TOUCH && document.fullscreenEnabled && !standalone);
+  fs.onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => { }); };
+  document.addEventListener('fullscreenchange', () => { fs.textContent = document.fullscreenElement ? 'sair da tela cheia' : 'tela cheia'; });
+}
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files); });
+
+(async () => {
+  try { await Promise.race([document.fonts.load(`40px "Patrick Hand"`), new Promise(r => setTimeout(r, 1800))]); } catch { }
+  P.rig = makePlayer();
+  await loadAcervo();
+  buildWorld();
+  follow.copy(P.pos); lockUi();
+  $('loading').remove();
+  requestAnimationFrame(loop);
+  loadSaved();
+})();
+}
+</script>
+</body>
+</html>

@@ -50,6 +50,16 @@ python3 tools/gerar_fotos.py
 
 O museu cresce sozinho conforme o número de fotos.
 
+Pro experimento **entrar na foto**, cada foto também tem um mapa de
+profundidade (o quão longe está cada ponto), calculado por um modelo de IA
+(Depth Anything V2, versão small, licença Apache-2.0) e guardado em
+`fotos/profundidade.js`. Depois de adicionar fotos, rode também:
+
+```bash
+pip install onnxruntime pillow numpy
+python3 tools/gerar_profundidade.py   # na primeira vez baixa o modelo (~100 MB)
+```
+
 Dentro do jogo também dá pra pendurar fotos pelo botão **+ suas fotos** (ou
 arrastando arquivos pra janela). Essas ficam guardadas só naquele navegador.
 
