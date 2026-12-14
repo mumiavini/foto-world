@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Foto World</title>
-<meta name="claude:search" content="Joguinho 3D em terceira pessoa: um boneco palito mal desenhado anda por corredores totalmente brancos de um museu, com contornos pretos tremidos como rabisco, vendo fotos penduradas em quadros. O jogador anda, vira, pula e abre cada foto em tela cheia. Dá para adicionar as próprias fotos, que viram quadros nas paredes. Parecido com uma galeria de arte ou acervo de fotos em estilo desenho à mão.">
+<meta name="claude:search" content="Joguinho 3D em terceira pessoa: um boneco palito mal desenhado anda por corredores totalmente brancos de um museu, com contornos pretos tremidos como rabisco, vendo fotos penduradas em quadros. O jogador anda, pula, abre cada foto em tela cheia e pode rabiscar por cima dela com cores e espessuras à escolha. Dá para adicionar as próprias fotos, que viram quadros nas paredes. Parecido com uma galeria de arte ou acervo de fotos em estilo desenho à mão.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -39,7 +39,25 @@ canvas{display:block;position:fixed;inset:0;outline:none}
 #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px;background:#fff}
 #viewer{position:fixed;inset:0;background:rgba(255,255,255,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px}
 #viewer figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:10px;max-width:100%;max-height:calc(100% - 120px)}
-#vimg{max-width:min(92vw,1100px);max-height:calc(100vh - 190px);border:4px solid var(--ink);padding:8px;background:#fff;border-radius:3px 6px 2px 5px;transform:rotate(-.6deg);box-shadow:6px 8px 0 rgba(0,0,0,.08)}
+#vwrap{position:relative;line-height:0;border:4px solid var(--ink);padding:8px;background:#fff;border-radius:3px 6px 2px 5px;transform:rotate(-.6deg);box-shadow:6px 8px 0 rgba(0,0,0,.08)}
+#vimg{display:block;max-width:min(calc(92vw - 24px),1100px);max-height:calc(100vh - 210px)}
+#vdraw{position:absolute;left:8px;top:8px;width:calc(100% - 16px);height:calc(100% - 16px);pointer-events:none;touch-action:none}
+#viewer.drawing #vwrap{transform:none}
+#viewer.drawing #vdraw{pointer-events:auto;cursor:crosshair}
+#viewer.drawing #vimg{max-height:calc(100vh - 330px)}
+#viewer .vbtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#dtools{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:center;max-width:min(100%,760px)}
+#swatches{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.swb{width:34px;height:34px;border-radius:50% 46% 52% 48%;border:2.5px solid var(--ink);cursor:pointer;padding:0}
+.swb.on{outline:3px dashed var(--ink);outline-offset:3px}
+.pick{display:inline-flex;align-items:center;gap:6px;font-size:16px;cursor:pointer}
+.pick input{width:44px;height:36px;border:2.5px solid var(--ink);border-radius:8px;padding:0;background:#fff;cursor:pointer}
+.size{display:inline-flex;align-items:center;gap:8px;font-size:16px}
+.size input{width:130px;accent-color:#111;height:28px}
+#dsizeDot{display:inline-block;border-radius:50%;border:1.5px solid var(--ink);flex:none}
+#dtools .btn{min-height:40px;padding:4px 12px;font-size:17px}
+#dtools .btn.on{background:#111;color:#fff}
+body.viewing #pad{display:none!important}
 #vcap{font-size:22px}
 #viewer .soon{margin:0;font-size:15px;opacity:.5}
 #pad{position:fixed;left:0;right:0;bottom:0;display:none;justify-content:space-between;align-items:flex-end;padding:0 16px calc(16px + env(safe-area-inset-bottom));pointer-events:none}
@@ -73,9 +91,17 @@ canvas{display:block;position:fixed;inset:0;outline:none}
 <div id="cross" hidden></div>
 <div id="lockhint" hidden></div>
 <div id="viewer" hidden>
-  <figure><img id="vimg" alt=""><figcaption id="vcap"></figcaption></figure>
-  <p class="soon">entrar na foto · em breve</p>
-  <button id="vclose" class="btn">voltar ao corredor</button>
+  <figure><div id="vwrap"><img id="vimg" alt=""><canvas id="vdraw"></canvas></div><figcaption id="vcap"></figcaption></figure>
+  <div id="dtools" hidden>
+    <div id="swatches"></div>
+    <label class="pick">outra cor <input type="color" id="dcolor"></label>
+    <label class="size">espessura <input type="range" id="dsize" min="2" max="40" step="1"><span id="dsizeDot"></span></label>
+    <button class="btn" id="derase" aria-pressed="false">borracha</button>
+    <button class="btn" id="dundo">desfazer</button>
+    <button class="btn" id="dclear">limpar</button>
+  </div>
+  <p class="soon" id="vsoon">entrar na foto · em breve</p>
+  <div class="vbtns"><button id="vdrawBtn" class="btn">rabiscar</button><button id="vclose" class="btn">voltar ao corredor</button></div>
 </div>
 <div id="pad">
   <div id="joy" aria-label="andar e virar"><div id="knob"></div></div>
@@ -242,7 +268,7 @@ function placeholder(i) {
   const [name, portrait, fn] = KINDS[i % KINDS.length], r = rng(i * 7919 + 13);
   const c = document.createElement('canvas'); c.width = portrait ? 360 : 480; c.height = portrait ? 480 : 360;
   const g = c.getContext('2d'); fn(g, c.width, c.height, r); finish(g, c.width, c.height, r);
-  return phCache[i] = { thumb: c, w: c.width, h: c.height, name, user: false };
+  return phCache[i] = { key: 'x:' + i, thumb: c, w: c.width, h: c.height, name, user: false };
 }
 
 /* ---------- suas fotos (IndexedDB, opcional) ---------- */
@@ -251,7 +277,7 @@ let userPhotos = [], acervo = [], dbOk = true;
 async function loadAcervo() {
   const list = Array.isArray(window.FOTOS) ? window.FOTOS : [];
   const out = await Promise.all(list.map(async f => {
-    try { const img = await loadImg(f.src); return { thumb: thumbOf(img), url: f.src, name: String(f.name || ''), place: String(f.place || ''), w: img.naturalWidth, h: img.naturalHeight, user: true }; }
+    try { const img = await loadImg(f.src); return { key: 'a:' + String(f.name || ''), thumb: thumbOf(img), url: f.src, name: String(f.name || ''), place: String(f.place || ''), w: img.naturalWidth, h: img.naturalHeight, user: true }; }
     catch { return null; }
   }));
   acervo = out.filter(Boolean);
@@ -275,7 +301,7 @@ function thumbOf(img) {
 async function loadImg(src) { const img = new Image(); img.src = src; await img.decode(); return img; }
 async function makeUser(blob, name, id) {
   const url = URL.createObjectURL(blob), img = await loadImg(url);
-  return { thumb: thumbOf(img), url, name, w: img.naturalWidth, h: img.naturalHeight, user: true, id };
+  return { key: 'u:' + (id ?? name), thumb: thumbOf(img), url, name, w: img.naturalWidth, h: img.naturalHeight, user: true, id };
 }
 async function shrink(file) {
   const src = URL.createObjectURL(file);
@@ -303,7 +329,7 @@ async function addFiles(files) {
   toast(ok ? `${ok} foto${ok > 1 ? 's' : ''} no acervo${dbOk ? '' : ' (só nesta sessão)'}` : 'não consegui abrir essas imagens');
 }
 async function clearUser() {
-  userPhotos.forEach(p => URL.revokeObjectURL(p.url)); userPhotos = [];
+  userPhotos.forEach(p => { URL.revokeObjectURL(p.url); delete rab[p.key]; }); userPhotos = []; saveRab();
   if (dbOk) try { await dbDo('readwrite', s => s.clear()); } catch { }
   rebuild(); toast('suas fotos foram retiradas');
 }
@@ -350,6 +376,30 @@ let world = null, floorSet = new Set(), wallMesh = null, frames = [], pickables 
 const isFloor = (x, z) => floorSet.has(Math.round(x / C) + ',' + Math.round(z / C));
 const cellFloor = (i, j) => floorSet.has(i + ',' + j);
 
+let rab = {};
+try { rab = JSON.parse(localStorage.getItem('foto-world-rabiscos') || '{}') || {}; } catch { rab = {}; }
+function paint(g, strokes, w, h) {
+  g.save(); g.lineCap = g.lineJoin = 'round';
+  for (const s of strokes) {
+    const p = s.p; if (!p || p.length < 2) continue;
+    g.globalCompositeOperation = s.e ? 'destination-out' : 'source-over';
+    g.strokeStyle = g.fillStyle = s.c; g.lineWidth = Math.max(1, s.w * w);
+    g.beginPath();
+    if (p.length === 2) { g.arc(p[0] * w, p[1] * h, g.lineWidth / 2, 0, 7); g.fill(); continue; }
+    g.moveTo(p[0] * w, p[1] * h);
+    for (let i = 2; i < p.length - 2; i += 2) g.quadraticCurveTo(p[i] * w, p[i + 1] * h, (p[i] + p[i + 2]) / 2 * w, (p[i + 1] + p[i + 3]) / 2 * h);
+    g.lineTo(p[p.length - 2] * w, p[p.length - 1] * h); g.stroke();
+  }
+  g.restore();
+}
+// foto + rabisco por cima (o rabisco é uma camada à parte, pra borracha não apagar a foto)
+function photoCanvas(ph) {
+  const st = rab[ph.key]; if (!st || !st.length) return ph.thumb;
+  const w = ph.thumb.width, h = ph.thumb.height;
+  const layer = document.createElement('canvas'); layer.width = w; layer.height = h; paint(layer.getContext('2d'), st, w, h);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.drawImage(ph.thumb, 0, 0); g.drawImage(layer, 0, 0); return c;
+}
 function canvasTex(c) { const t = new T.CanvasTexture(c); t.anisotropy = 4; return t; }
 function plaqueTex(text) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 96; const g = c.getContext('2d');
@@ -449,7 +499,7 @@ function buildWorld() {
     const g = new T.Group(); g.position.set(c.x, FRAME_Y, c.z).addScaledVector(n, .03); g.rotation.y = rot;
     const tilt = new T.Group(); tilt.rotation.z = rnd(.018); g.add(tilt);
     const mat = new T.Mesh(new T.PlaneGeometry(w + .24, h + .24), WHITE); tilt.add(mat);
-    const tex = canvasTex(ph.thumb);
+    const tex = canvasTex(photoCanvas(ph));
     const photo = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tex })); photo.position.z = .012; tilt.add(photo);
     const b = .085, o = .16;
     [[w + o * 2 + b, b, 0, h / 2 + o], [w + o * 2 + b, b, 0, -h / 2 - o], [b, h + o * 2, w / 2 + o, 0], [b, h + o * 2, -w / 2 - o, 0]].forEach(([bw, bh, x, y]) => {
@@ -464,7 +514,7 @@ function buildWorld() {
     const pb = .475, ph2 = .09, py = pl.position.y;
     g.add(sketch([[new V3(-pb, py - ph2, .015), new V3(pb, py - ph2, .015)], [new V3(-pb, py + ph2, .015), new V3(pb, py + ph2, .015)], [new V3(-pb, py - ph2, .015), new V3(-pb, py + ph2, .015)], [new V3(pb, py - ph2, .015), new V3(pb, py + ph2, .015)]], INK, .008));
     world.add(g);
-    const fr = { ph, n: idx + 1, pos: new V3(c.x, FRAME_Y, c.z).addScaledVector(n, .05), normal: n, top: h / 2 + o };
+    const fr = { mat: photo.material, ph, n: idx + 1, pos: new V3(c.x, FRAME_Y, c.z).addScaledVector(n, .05), normal: n, top: h / 2 + o };
     const pick = new T.Mesh(new T.PlaneGeometry(w + .7, h + .9), WHITE); pick.visible = false; pick.position.set(0, -.1, .03); g.add(pick);
     pick.userData.frame = fr; frames.push(fr); pickables.push(pick);
   });
@@ -512,7 +562,15 @@ const P = { pos: new V3(-1.2 * C, 0, 0), heading: -Math.PI / 2, v: 0, vy: 0, pha
 const K = {}, pressed = {}, joy = { x: 0, y: 0 };
 const KEYMAP = { ArrowUp: 'fwd', KeyW: 'fwd', ArrowDown: 'back', KeyS: 'back', ArrowLeft: 'camL', KeyA: 'left', ArrowRight: 'camR', KeyD: 'right', Space: 'jump', KeyE: 'act', Enter: 'act', ShiftLeft: 'run', ShiftRight: 'run' };
 addEventListener('keydown', e => {
-  if (!viewer.hidden) { if (['Escape', 'KeyE', 'Enter', 'Space', 'ArrowDown', 'KeyS'].includes(e.code)) { e.preventDefault(); closeViewer(); } return; }
+  if (!viewer.hidden) {
+    if (drawMode) {
+      if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); undoStroke(); }
+      else if (e.code === 'Escape') { e.preventDefault(); setDrawMode(false); }
+      return;
+    }
+    if (['Escape', 'KeyE', 'Enter', 'Space', 'ArrowDown', 'KeyS'].includes(e.code) && !(e.target instanceof HTMLInputElement)) { e.preventDefault(); closeViewer(); }
+    return;
+  }
   const k = KEYMAP[e.code]; if (!k) return;
   e.preventDefault(); if (!K[k] && !e.repeat) pressed[k] = true; K[k] = true;
 });
@@ -571,8 +629,8 @@ document.addEventListener('pointerlockerror', () => { lockFailed = true; lockUi(
 // ignora saltos absurdos (bug conhecido de alguns navegadores com o mouse preso)
 document.addEventListener('mousemove', e => { if (locked && Math.abs(e.movementX) < 250 && Math.abs(e.movementY) < 250) look(e.movementX, e.movementY); });
 
-function frameAt(x, y) {
-  ray.setFromCamera(new T.Vector2(x / innerWidth * 2 - 1, -y / innerHeight * 2 + 1), camera); ray.far = 12;
+function frameAt(x, y, far = 12) {
+  ray.setFromCamera(new T.Vector2(x / innerWidth * 2 - 1, -y / innerHeight * 2 + 1), camera); ray.far = far;
   const hit = ray.intersectObjects([wallMesh, ...pickables], false)[0];
   return hit && hit.object.userData.frame || null;
 }
@@ -592,7 +650,7 @@ cvs.addEventListener('pointerup', e => {
   const click = Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 8 && performance.now() - drag.t < 500;
   drag = null;
   if (!click || !viewer.hidden) return;
-  const f = frameAt(e.clientX, e.clientY);
+  const f = frameAt(e.clientX, e.clientY, 30);
   if (f) openViewer(f); else requestLock();
 });
 cvs.addEventListener('pointercancel', () => { drag = null; });
@@ -610,14 +668,103 @@ function openViewer(f) {
   const ph = f.ph;
   if (!ph.url) ph.url = ph.thumb.toDataURL('image/jpeg', .92);
   vimg.src = ph.url; vcap.textContent = `n.º ${f.n} · ${ph.user ? ph.name : 'exemplo: ' + ph.name}${ph.place ? ' — ' + ph.place : ''}`;
-  viewer.hidden = false; hintEl.hidden = true; for (const k in K) K[k] = false;
+  vf = f; setDrawMode(false); sizeDraw();
+  viewer.hidden = false; document.body.classList.add('viewing'); hintEl.hidden = true; for (const k in K) K[k] = false;
   if (locked) document.exitPointerLock();
   lockUi();
   $('vclose').focus({ preventScroll: true });
 }
-function closeViewer() { viewer.hidden = true; lockUi(); }
+function closeViewer() {
+  setDrawMode(false);
+  // o quadro da parede ganha o rabisco novo
+  if (dirty && vf) { const old = vf.mat.map; vf.mat.map = canvasTex(photoCanvas(vf.ph)); vf.mat.needsUpdate = true; old.dispose(); }
+  dirty = false; viewer.hidden = true; document.body.classList.remove('viewing'); lockUi();
+}
 $('vclose').onclick = closeViewer;
-viewer.addEventListener('click', e => { if (e.target === viewer) closeViewer(); });
+viewer.addEventListener('click', e => { if (e.target === viewer && !drawMode) closeViewer(); });
+
+/* ---------- rabiscos por cima das fotos ---------- */
+// cada traço: { c: cor, w: espessura (fração da largura), e: borracha, p: [x0,y0,x1,y1,...] de 0 a 1 }
+const vdraw = $('vdraw'), dctx = vdraw.getContext('2d');
+const COLORS = ['#111111', '#ffffff', '#e63946', '#ff8c42', '#ffd23f', '#3bb273', '#2f6fde', '#ff7eb6'];
+const lapis = { c: '#e63946', s: 8 };
+try { Object.assign(lapis, JSON.parse(localStorage.getItem('foto-world-lapis') || '{}')); } catch { }
+let vf = null, drawMode = false, erasing = false, cur = null, dirty = false, clearArmD = 0;
+function strokesOf(ph) { return rab[ph.key] || []; }
+function saveRab() { try { localStorage.setItem('foto-world-rabiscos', JSON.stringify(rab)); } catch { toast('não deu pra salvar o rabisco neste navegador'); } }
+function saveLapis() { try { localStorage.setItem('foto-world-lapis', JSON.stringify(lapis)); } catch { } }
+function sizeDraw() {
+  const ph = vf.ph, k = Math.min(1, 1600 / Math.max(ph.w, ph.h));
+  vdraw.width = Math.round(ph.w * k); vdraw.height = Math.round(ph.h * k); redrawD();
+}
+function redrawD() { dctx.clearRect(0, 0, vdraw.width, vdraw.height); if (vf) paint(dctx, strokesOf(vf.ph), vdraw.width, vdraw.height); }
+function setDrawMode(on) {
+  drawMode = on; viewer.classList.toggle('drawing', on);
+  $('dtools').hidden = !on; $('vsoon').hidden = on; $('vdrawBtn').textContent = on ? 'pronto' : 'rabiscar';
+  if (cur) cur = null;
+  toolsUi();
+}
+function toolsUi() {
+  document.querySelectorAll('.swb').forEach(b => b.classList.toggle('on', !erasing && b.dataset.c === lapis.c));
+  $('dcolor').value = lapis.c; $('dsize').value = lapis.s;
+  const er = $('derase'); er.classList.toggle('on', erasing); er.setAttribute('aria-pressed', erasing);
+  const dot = $('dsizeDot'), d = Math.max(4, Math.min(34, lapis.s)) + 'px';
+  dot.style.width = dot.style.height = d; dot.style.background = erasing ? '#fff' : lapis.c;
+}
+function undoStroke() {
+  if (!vf) return; const st = rab[vf.ph.key]; if (!st || !st.length) return;
+  st.pop(); if (!st.length) delete rab[vf.ph.key];
+  saveRab(); dirty = true; redrawD();
+}
+$('swatches').innerHTML = COLORS.map(c => `<button class="swb" data-c="${c}" style="background:${c}" aria-label="cor ${c}"></button>`).join('');
+$('swatches').addEventListener('click', e => { const b = e.target.closest('.swb'); if (!b) return; lapis.c = b.dataset.c; erasing = false; saveLapis(); toolsUi(); });
+$('dcolor').addEventListener('input', e => { lapis.c = e.target.value; erasing = false; saveLapis(); toolsUi(); });
+$('dsize').addEventListener('input', e => { lapis.s = +e.target.value; saveLapis(); toolsUi(); });
+$('derase').onclick = () => { erasing = !erasing; toolsUi(); };
+$('dundo').onclick = undoStroke;
+$('dclear').onclick = e => {
+  const b = e.currentTarget;
+  if (Date.now() - clearArmD < 3000) { clearArmD = 0; b.textContent = 'limpar'; if (vf && rab[vf.ph.key]) { delete rab[vf.ph.key]; saveRab(); dirty = true; redrawD(); } return; }
+  clearArmD = Date.now(); b.textContent = 'apagar tudo?'; setTimeout(() => { b.textContent = 'limpar'; }, 3000);
+};
+$('vdrawBtn').onclick = () => setDrawMode(!drawMode);
+
+function ptOf(e) {
+  const r = vdraw.getBoundingClientRect();
+  return [Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * 1e4) / 1e4, Math.round(Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)) * 1e4) / 1e4];
+}
+function addPt(e) {
+  const [x, y] = ptOf(e), p = cur.p, W = vdraw.width, H = vdraw.height;
+  const lx = p[p.length - 2], ly = p[p.length - 1];
+  if (p.length && Math.abs(x - lx) < .0015 && Math.abs(y - ly) < .0015) return;
+  p.push(x, y);
+  // desenha só o pedacinho novo
+  dctx.save(); dctx.globalCompositeOperation = cur.e ? 'destination-out' : 'source-over';
+  dctx.strokeStyle = dctx.fillStyle = cur.c; dctx.lineWidth = Math.max(1, cur.w * W); dctx.lineCap = dctx.lineJoin = 'round';
+  dctx.beginPath();
+  if (p.length === 2) { dctx.arc(x * W, y * H, dctx.lineWidth / 2, 0, 7); dctx.fill(); }
+  else { dctx.moveTo(lx * W, ly * H); dctx.lineTo(x * W, y * H); dctx.stroke(); }
+  dctx.restore();
+}
+vdraw.addEventListener('pointerdown', e => {
+  if (!drawMode || !vf) return;
+  e.preventDefault(); vdraw.setPointerCapture(e.pointerId);
+  const r = vdraw.getBoundingClientRect();
+  cur = { id: e.pointerId, c: lapis.c, w: Math.round(lapis.s / r.width * 1e4) / 1e4, e: erasing ? 1 : 0, p: [] };
+  addPt(e);
+});
+vdraw.addEventListener('pointermove', e => {
+  if (!cur || e.pointerId !== cur.id) return;
+  for (const ev of (e.getCoalescedEvents ? e.getCoalescedEvents() : [e])) addPt(ev);
+});
+function endStroke(e) {
+  if (!cur || e.pointerId !== cur.id) return;
+  const s = { c: cur.c, w: cur.w, e: cur.e, p: cur.p }; cur = null;
+  if (!s.e) delete s.e;
+  (rab[vf.ph.key] = rab[vf.ph.key] || []).push(s);
+  saveRab(); dirty = true; redrawD();
+}
+vdraw.addEventListener('pointerup', endStroke); vdraw.addEventListener('pointercancel', endStroke);
 
 /* ---------- jogo ---------- */
 let near = null, time = 0, tickN = -1, place = '', jumpBuf = 0;

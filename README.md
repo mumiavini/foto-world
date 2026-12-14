@@ -32,6 +32,14 @@ vertical (fica salvo no navegador).
 - **tela cheia** (Android) ou, no iPhone, Compartilhar → **Adicionar à Tela de
   Início**: o jogo abre como um app, em tela cheia, com ícone próprio
 
+## Rabiscar nas fotos
+
+Com uma foto aberta, toque em **rabiscar** e desenhe por cima dela com o mouse
+ou o dedo. Dá pra escolher entre 8 cores prontas ou **outra cor** (qualquer
+uma), ajustar a **espessura**, usar a **borracha**, **desfazer** (ou Ctrl+Z) e
+**limpar**. O rabisco fica salvo no navegador e aparece também no quadro
+pendurado na parede. A foto original nunca é alterada.
+
 ## Fotos
 
 As fotos do acervo ficam em `fotos/`:
