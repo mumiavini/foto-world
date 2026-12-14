@@ -75,6 +75,7 @@ canvas{display:block;position:fixed;inset:0;outline:none}
 </div>
 
 <script src="lib/three.min.js"></script>
+<script src="fotos/fotos.js"></script>
 <script>
 {
 const T = THREE, V3 = T.Vector3;
@@ -237,7 +238,16 @@ function placeholder(i) {
 }
 
 /* ---------- suas fotos (IndexedDB, opcional) ---------- */
-let userPhotos = [], dbOk = true;
+let userPhotos = [], acervo = [], dbOk = true;
+// fotos do acervo (fotos/fotos.js), carregadas uma vez no começo
+async function loadAcervo() {
+  const list = Array.isArray(window.FOTOS) ? window.FOTOS : [];
+  const out = await Promise.all(list.map(async f => {
+    try { const img = await loadImg(f.src); return { thumb: thumbOf(img), url: f.src, name: String(f.name || ''), place: String(f.place || ''), w: img.naturalWidth, h: img.naturalHeight, user: true }; }
+    catch { return null; }
+  }));
+  acervo = out.filter(Boolean);
+}
 function db() {
   return new Promise((res, rej) => {
     const q = indexedDB.open('foto-world', 1);
@@ -369,9 +379,13 @@ function buildWorld() {
   boil.length = 0; frames = []; pickables = [];
   world = new T.Group(); scene.add(world);
 
-  let wings = 3; while (faceList(layout(wings)).length < userPhotos.length) wings++;
+  // fotos de verdade primeiro (acervo + as que você adicionou); sem nenhuma, usa as de exemplo
+  const real = acervo.concat(userPhotos);
+  let wings = real.length ? 1 : 3; while (faceList(layout(wings)).length < real.length) wings++;
   floorSet = layout(wings);
-  const faces = faceList(floorSet);
+  const all = faceList(floorSet);
+  // espalha as fotos pelas paredes quando sobra parede
+  const faces = real.length ? real.map((_, i) => all[Math.floor(i * all.length / real.length)]) : all;
 
   // piso
   let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
@@ -421,9 +435,9 @@ function buildWorld() {
 
   // quadros
   faces.forEach((f, idx) => {
-    const ph = idx < userPhotos.length ? userPhotos[idx] : placeholder(idx - userPhotos.length);
+    const ph = real.length ? real[idx] : placeholder(idx);
     const { n, c, rot } = faceFrame(f);
-    const ar = ph.w / ph.h, w = ar >= 1.7 / 1.4 ? 1.7 : 1.4 * ar, h = w / ar;
+    const ar = ph.w / ph.h, w = ar >= 1.8 / 1.55 ? 1.8 : 1.55 * ar, h = w / ar;
     const g = new T.Group(); g.position.set(c.x, FRAME_Y, c.z).addScaledVector(n, .03); g.rotation.y = rot;
     const tilt = new T.Group(); tilt.rotation.z = rnd(.018); g.add(tilt);
     const mat = new T.Mesh(new T.PlaneGeometry(w + .24, h + .24), WHITE); tilt.add(mat);
@@ -587,7 +601,7 @@ cvs.addEventListener('wheel', e => { e.preventDefault(); cam.dist = prefs.dist =
 function openViewer(f) {
   const ph = f.ph;
   if (!ph.url) ph.url = ph.thumb.toDataURL('image/jpeg', .92);
-  vimg.src = ph.url; vcap.textContent = `n.º ${f.n} · ${ph.user ? ph.name : 'exemplo: ' + ph.name}`;
+  vimg.src = ph.url; vcap.textContent = `n.º ${f.n} · ${ph.user ? ph.name : 'exemplo: ' + ph.name}${ph.place ? ' — ' + ph.place : ''}`;
   viewer.hidden = false; hintEl.hidden = true; for (const k in K) K[k] = false;
   if (locked) document.exitPointerLock();
   lockUi();
@@ -738,6 +752,7 @@ addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer?.files?.l
 (async () => {
   try { await Promise.race([document.fonts.load(`40px "Patrick Hand"`), new Promise(r => setTimeout(r, 1800))]); } catch { }
   P.rig = makePlayer();
+  await loadAcervo();
   buildWorld();
   follow.copy(P.pos); lockUi();
   $('loading').remove();
