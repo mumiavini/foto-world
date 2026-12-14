@@ -19,6 +19,11 @@ canvas{display:block;position:fixed;inset:0;outline:none}
 .btn:focus-visible{outline:3px dashed var(--ink);outline-offset:3px}
 #hud{position:fixed;top:12px;left:12px;font-size:24px;pointer-events:none;background:#fff;padding:2px 10px;border-radius:8px}
 #tools{position:fixed;top:12px;right:12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#camPanel{position:fixed;top:66px;right:12px;width:min(280px,calc(100vw - 24px));background:#fff;border:2.5px solid var(--ink);border-radius:15px 225px 15px 255px/255px 15px 225px 15px;padding:12px 16px;display:grid;gap:10px;font-size:17px}
+#camPanel label{display:grid;gap:2px}
+#camPanel .chk{display:flex;gap:8px;align-items:center;min-height:32px}
+#camPanel input[type=range]{width:100%;accent-color:#111;height:28px}
+#camPanel input[type=checkbox]{width:20px;height:20px;accent-color:#111}
 #toast{position:fixed;left:50%;top:70px;transform:translateX(-50%) rotate(-1deg);background:#fff;border:2px solid var(--ink);border-radius:15px 225px 15px 255px/255px 15px 225px 15px;padding:6px 16px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
 #toast.on{opacity:1}
 #hint{position:fixed;left:0;top:0;transform:translate(-50%,-100%) rotate(-1.5deg);background:#fff;border:2px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;padding:3px 12px;font-size:19px;pointer-events:none;white-space:nowrap}
@@ -48,6 +53,12 @@ canvas{display:block;position:fixed;inset:0;outline:none}
   <label class="btn" for="file">+ suas fotos</label>
   <input type="file" id="file" accept="image/*" multiple hidden>
   <button id="clear" class="btn" hidden>limpar</button>
+  <button id="camBtn" class="btn">câmera</button>
+</div>
+<div id="camPanel" hidden>
+  <label>sensibilidade do mouse <input type="range" id="sens" min="0.3" max="3" step="0.05"></label>
+  <label>distância <input type="range" id="distR" min="2" max="6" step="0.1"></label>
+  <label class="chk"><input type="checkbox" id="invY"> inverter vertical</label>
 </div>
 <div id="toast"></div>
 <div id="hint" hidden></div>
@@ -334,7 +345,7 @@ function signTex() {
   g.strokeStyle = '#111'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(170, 182); g.quadraticCurveTo(512, 196, 860, 178); g.stroke();
   const lines = TOUCH
     ? ['joystick: andar', 'arraste a tela pra girar a câmera', '⤒ pula · toque numa foto pra ver', 'vire pra trás e entre no museu']
-    : ['clique na tela e use o mouse pra olhar', 'W A S D (ou setas) andar · shift corre', 'espaço pula · clique ou E vê a foto', 'Esc solta o mouse'];
+    : ['clique na tela e use o mouse pra olhar', 'W A S D andar · ← → girar · shift corre', 'espaço pula · clique ou E vê a foto', 'Esc solta o mouse · botão câmera ajusta'];
   g.fillStyle = '#444'; g.font = `50px ${FONT}`; lines.forEach((s, i) => g.fillText(s, 512, 270 + i * 70));
   g.fillStyle = '#999'; g.font = `38px ${FONT}`; g.fillText('+ suas fotos: botão lá em cima', 512, 580);
   return canvasTex(c);
@@ -477,7 +488,7 @@ const P = { pos: new V3(-1.2 * C, 0, 0), heading: -Math.PI / 2, v: 0, vy: 0, pha
 
 /* ---------- controles ---------- */
 const K = {}, pressed = {}, joy = { x: 0, y: 0 };
-const KEYMAP = { ArrowUp: 'fwd', KeyW: 'fwd', ArrowDown: 'back', KeyS: 'back', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'jump', KeyE: 'act', Enter: 'act', ShiftLeft: 'run', ShiftRight: 'run' };
+const KEYMAP = { ArrowUp: 'fwd', KeyW: 'fwd', ArrowDown: 'back', KeyS: 'back', ArrowLeft: 'camL', KeyA: 'left', ArrowRight: 'camR', KeyD: 'right', Space: 'jump', KeyE: 'act', Enter: 'act', ShiftLeft: 'run', ShiftRight: 'run' };
 addEventListener('keydown', e => {
   if (!viewer.hidden) { if (['Escape', 'KeyE', 'Enter', 'Space', 'ArrowDown', 'KeyS'].includes(e.code)) { e.preventDefault(); closeViewer(); } return; }
   const k = KEYMAP[e.code]; if (!k) return;
@@ -510,12 +521,20 @@ document.querySelectorAll('#btns button').forEach(b => {
 }
 
 /* câmera: mouse preso na tela (pointer lock); se o navegador não deixar, arrasta */
-const cam = { yaw: -Math.PI / 2, pitch: .3, dist: innerWidth < innerHeight ? 4.4 : 3.6, cur: 3.6, last: -1e9 };
-const SENS = .0024;
+const cam = { yaw: -Math.PI / 2, pitch: .28, ty: -Math.PI / 2, tp: .28, dist: innerWidth < innerHeight ? 4.6 : 3.8, cur: 3.8, last: -1e9 };
+const prefs = { sens: 1, inv: false, dist: cam.dist };
+try { Object.assign(prefs, JSON.parse(localStorage.getItem('foto-world-cam') || '{}')); } catch { }
+cam.dist = prefs.dist;
+const savePrefs = () => { try { localStorage.setItem('foto-world-cam', JSON.stringify(prefs)); } catch { } };
 let locked = false, lockFailed = false, drag = null, aimed = null;
 const cvs = renderer.domElement, ray = new T.Raycaster(), cross = $('cross'), lockHint = $('lockhint');
-function look(dx, dy) { cam.yaw -= dx * SENS; cam.pitch = Math.max(-.3, Math.min(1.2, cam.pitch + dy * SENS)); cam.last = performance.now(); }
+function look(dx, dy) {
+  const k = .0021 * prefs.sens;
+  cam.ty -= dx * k; cam.tp = Math.max(-.35, Math.min(.85, cam.tp + dy * k * (prefs.inv ? -1 : 1)));
+  cam.last = performance.now();
+}
 function lockUi() {
+  if (locked) $('camPanel').hidden = true;
   cross.hidden = !locked || !viewer.hidden;
   lockHint.hidden = TOUCH || locked || !viewer.hidden;
   lockHint.textContent = lockFailed ? 'arraste o mouse pra girar a câmera' : 'clique na tela pra controlar a câmera com o mouse';
@@ -555,7 +574,15 @@ cvs.addEventListener('pointerup', e => {
   if (f) openViewer(f); else requestLock();
 });
 cvs.addEventListener('pointercancel', () => { drag = null; });
-cvs.addEventListener('wheel', e => { e.preventDefault(); cam.dist = Math.max(1.8, Math.min(6, cam.dist + e.deltaY * .003)); }, { passive: false });
+cvs.addEventListener('wheel', e => { e.preventDefault(); cam.dist = prefs.dist = Math.max(2, Math.min(6, cam.dist + e.deltaY * .003)); $('distR').value = cam.dist; savePrefs(); }, { passive: false });
+{
+  const panel = $('camPanel'), sens = $('sens'), inv = $('invY'), dr = $('distR');
+  sens.value = prefs.sens; inv.checked = prefs.inv; dr.value = prefs.dist;
+  $('camBtn').onclick = () => { panel.hidden = !panel.hidden; };
+  sens.oninput = () => { prefs.sens = +sens.value; savePrefs(); };
+  inv.onchange = () => { prefs.inv = inv.checked; savePrefs(); };
+  dr.oninput = () => { cam.dist = prefs.dist = +dr.value; savePrefs(); };
+}
 
 function openViewer(f) {
   const ph = f.ph;
@@ -586,6 +613,10 @@ function update(dt) {
   const ix = open ? 0 : (K.right ? 1 : 0) - (K.left ? 1 : 0) + joy.x;
   const iz = open ? 0 : (K.fwd ? 1 : 0) - (K.back ? 1 : 0) + joy.y;
   const mag = Math.min(1, Math.hypot(ix, iz));
+  // giro da câmera suavizado (o mouse manda no alvo, a câmera segue rapidinho)
+  if (!open) cam.ty += ((K.camL ? 1 : 0) - (K.camR ? 1 : 0)) * 2.4 * dt;
+  const sm = 1 - Math.exp(-dt * 20);
+  cam.yaw = angLerp(cam.yaw, cam.ty, sm); cam.pitch += (cam.tp - cam.pitch) * sm;
   const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw);
   let mx = fx * iz - fz * ix, mz = fz * iz + fx * ix; const ml = Math.hypot(mx, mz);
   if (ml > 0) { mx = mx / ml * mag; mz = mz / ml * mag; }
@@ -603,26 +634,32 @@ function update(dt) {
   P.phase += P.v * dt * 3.2;
 
   // no celular a câmera vai voltando devagar pra trás do boneco
-  if (TOUCH && P.v > .5 && now - cam.last > 1200) cam.yaw = angLerp(cam.yaw, P.heading, dt * .8);
+  if (TOUCH && P.v > .5 && now - cam.last > 1200) cam.ty = angLerp(cam.ty, P.heading, dt * .8);
 
-  // câmera por cima do ombro, segue o mouse na hora
-  follow.lerp(P.pos, 1 - Math.exp(-dt * 16));
-  const rx = -Math.cos(cam.yaw), rz = Math.sin(cam.yaw), sh = .55;
-  const head = tmp.set(follow.x, 1.15 + follow.y * .6, follow.z);
-  camLook.set(head.x + rx * sh, head.y, head.z + rz * sh);
+  // câmera orbital: gira em volta do boneco e sempre olha pra ele
+  follow.x += (P.pos.x - follow.x) * (1 - Math.exp(-dt * 14));
+  follow.z += (P.pos.z - follow.z) * (1 - Math.exp(-dt * 14));
+  follow.y += (P.pos.y - follow.y) * (1 - Math.exp(-dt * 5));
+  camLook.set(follow.x, 1.85 + follow.y * .7, follow.z);
   const cp = Math.cos(cam.pitch), spch = Math.sin(cam.pitch);
-  const dir = new V3(-fx * cp, spch, -fz * cp).normalize();
-  // não atravessa parede nem passa do topo
-  const maxUp = (WH - .25 - camLook.y) / Math.max(.01, dir.y);
-  let want = Math.min(cam.dist, dir.y > 0 ? maxUp : cam.dist);
-  ray.set(camLook, dir); ray.far = want + .3;
-  const hit = ray.intersectObject(wallMesh, false)[0];
-  if (hit) want = Math.max(.35, hit.distance - .3);
-  cam.cur = want < cam.cur ? want : cam.cur + (want - cam.cur) * Math.min(1, dt * 5);
+  const dir = new V3(-fx * cp, spch, -fz * cp);
+  // distância livre: vários raios (tipo uma bolinha) pra não dar tranco nas paredes
+  let want = cam.dist;
+  if (dir.y > .01) want = Math.min(want, (WH - .2 - camLook.y) / dir.y);
+  if (dir.y < -.01) want = Math.min(want, (camLook.y - .25) / -dir.y);
+  const side = new V3(-fz, 0, fx).multiplyScalar(.22), up = new V3(0, .22, 0);
+  for (const o of [null, side, side.clone().negate(), up, up.clone().negate()]) {
+    const org = o ? camLook.clone().add(o) : camLook;
+    ray.set(org, dir); ray.far = want + .35;
+    const h = ray.intersectObject(wallMesh, false)[0];
+    if (h) want = Math.min(want, h.distance - .35);
+  }
+  want = Math.max(.4, want);
+  cam.cur += (want - cam.cur) * (1 - Math.exp(-dt * (want < cam.cur ? 28 : 4)));
   camPos.copy(camLook).addScaledVector(dir, cam.cur);
-  camPos.y = Math.max(.25, camPos.y);
-  camera.position.copy(camPos); { const ap = cam.pitch * .45 - .03 + (camera.aspect < 1 ? .17 : 0), ca = Math.cos(ap); camera.lookAt(camPos.x + fx * ca, camPos.y - Math.sin(ap), camPos.z + fz * ca); }
-  P.rig.root.visible = cam.cur > .9;
+  camera.position.copy(camPos);
+  camera.lookAt(camLook.x, camLook.y - (camera.aspect < 1 ? .35 : 0), camLook.z);
+  P.rig.root.visible = cam.cur > 1.1;
 
   // o que dá pra ver: a mira (mouse preso) ou o quadro mais perto na frente do boneco
   aimed = locked && !open ? frameAt(innerWidth / 2, innerHeight / 2) : null;
