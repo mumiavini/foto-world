@@ -3,5 +3,6 @@
 window.EXPERIMENTOS = [
   {"pasta": "museu-personalizado", "nome": "museu personalizado", "sobre": "cores, molduras e títulos do seu jeito"},
   {"pasta": "entrar-na-foto", "nome": "entrar na foto", "sobre": "pule no quadro e entre na foto"},
-  {"pasta": "boneco", "nome": "boneco", "sobre": "monte o seu boneco"}
+  {"pasta": "boneco", "nome": "boneco", "sobre": "monte o seu boneco"},
+  {"pasta": "achados", "nome": "achados", "sobre": "pegue um item em cada foto pro seu boneco"}
 ];
