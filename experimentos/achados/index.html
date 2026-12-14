@@ -570,19 +570,23 @@ function rebuild() {
 /* escolhas do boneco (guardadas no navegador) */
 /* ---------- achados: um item escondido dentro de cada foto ---------- */
 // slot: onde ele vai no boneco (um de cada vez por slot); ponto: em que parte do corpo encaixa
+// os itens que existem; qual foto dá qual item fica em fotos/lista.json (campo "achado")
 const ITENS = {
-  chifres: { nome: 'chifres de cervo', foto: 'Red Deers I', slot: 'cabeca', ponto: 'headTop' },
-  folhas: { nome: 'coroa de folhas', foto: 'Red Deers II', slot: 'cabeca', ponto: 'headTop' },
-  rabinho: { nome: 'rabinho de cervo', foto: 'Red Deers III', slot: 'costas', ponto: 'hipBack' },
-  coroaReal: { nome: 'coroa real', foto: 'Wandering Horizons V', slot: 'cabeca', ponto: 'headTop' },
-  flor: { nome: 'flor do campo', foto: 'tú y yo', slot: 'mao', ponto: 'hand' },
-  lanterna: { nome: 'lanterna', foto: 'Morro Camapuã', slot: 'mao', ponto: 'hand' },
-  barco: { nome: 'barquinho com remo', foto: 'barco', slot: 'montaria', ponto: 'ground' },
-  capitao: { nome: 'chapéu de capitão', foto: 'Zadar sunset', slot: 'cabeca', ponto: 'headTop' },
-  luneta: { nome: 'luneta', foto: 'Pearl of the Adriatic', slot: 'mao', ponto: 'hand' },
-  barbatana: { nome: 'barbatana de golfinho', foto: 'o salto dos golfinhos', slot: 'costas', ponto: 'back' },
+  chifres: { nome: 'chifres de cervo', slot: 'cabeca', ponto: 'headTop' },
+  folhas: { nome: 'coroa de folhas', slot: 'cabeca', ponto: 'headTop' },
+  rabinho: { nome: 'rabinho de cervo', slot: 'costas', ponto: 'hipBack' },
+  coroaReal: { nome: 'coroa real', slot: 'cabeca', ponto: 'headTop' },
+  flor: { nome: 'flor do campo', slot: 'mao', ponto: 'hand' },
+  lanterna: { nome: 'lanterna', slot: 'mao', ponto: 'hand' },
+  barco: { nome: 'barquinho com remo', slot: 'montaria', ponto: 'ground' },
+  capitao: { nome: 'chapéu de capitão', slot: 'cabeca', ponto: 'headTop' },
+  luneta: { nome: 'luneta', slot: 'mao', ponto: 'hand' },
+  barbatana: { nome: 'barbatana de golfinho', slot: 'costas', ponto: 'back' },
 };
-const itemDaFoto = nome => Object.keys(ITENS).find(k => ITENS[k].foto === nome) || null;
+const FOTOS_LISTA = Array.isArray(window.FOTOS) ? window.FOTOS : [];
+const itemDaFoto = nome => { const f = FOTOS_LISTA.find(f => f.name === nome); return f && ITENS[f.achado] ? f.achado : null; };
+const fotoDoItem = id => { const f = FOTOS_LISTA.find(f => f.achado === id); return f ? f.name : null; };
+const ITENS_EM_FOTOS = () => Object.keys(ITENS).filter(fotoDoItem); // só os que estão escondidos em alguma foto
 let achados = [];
 try { achados = JSON.parse(localStorage.getItem('foto-world-achados') || '[]'); } catch { }
 const saveAchados = () => { try { localStorage.setItem('foto-world-achados', JSON.stringify(achados)); } catch { } };
@@ -1420,14 +1424,14 @@ for (const [id, key] of Object.entries(SLIDERS)) {
 }
 function renderAchados() {
   const box = $('bAchados'); box.textContent = '';
-  const ids = Object.keys(ITENS);
-  $('bAchCount').textContent = `${achados.filter(i => ITENS[i]).length}/${ids.length}`;
+  const ids = ITENS_EM_FOTOS();
+  $('bAchCount').textContent = `${achados.filter(i => ids.includes(i)).length}/${ids.length}`;
   for (const id of ids) {
     const it = ITENS[id], b = document.createElement('button'); b.className = 'btn';
     if (achados.includes(id)) {
       b.textContent = it.nome; b.setAttribute('aria-pressed', boneco.itens[it.slot] === id);
       b.onclick = () => { boneco.itens[it.slot] = boneco.itens[it.slot] === id ? null : id; changed.keep = true; changed(); renderAchados(); };
-    } else { b.textContent = '? · dentro de “' + it.foto + '”'; b.disabled = true; b.title = 'entre nessa foto (pule no quadro) e procure o brilho'; }
+    } else { b.textContent = '? · dentro de “' + fotoDoItem(id) + '”'; b.disabled = true; b.title = 'entre nessa foto (pule no quadro) e procure o brilho'; }
     box.appendChild(b);
   }
 }
@@ -1814,7 +1818,7 @@ function collect(pr) {
   if (!achados.includes(pr.id)) achados.push(pr.id); saveAchados();
   const it = ITENS[pr.id]; boneco.itens[it.slot] = pr.id; saveBoneco(); setRig(); // já sai usando
   (starOf[pr.id] || []).forEach(m => m.visible = false);
-  toast(`você achou: ${it.nome}! (${achados.length}/${Object.keys(ITENS).length})`);
+  toast(`você achou: ${it.nome}! (${achados.filter(i => ITENS_EM_FOTOS().includes(i)).length}/${ITENS_EM_FOTOS().length})`);
   if (typeof renderAchados === 'function') renderAchados();
 }
 async function ensureBuilt(pt) {

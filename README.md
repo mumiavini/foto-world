@@ -50,6 +50,21 @@ python3 tools/gerar_fotos.py
 
 O museu cresce sozinho conforme o número de fotos.
 
+No experimento **achados**, cada foto esconde um item que o boneco acha
+lá dentro e pode usar. Qual item cada foto dá fica no campo `"achado"` de
+`fotos/lista.json`, por exemplo:
+
+```json
+{"arquivo": "alpsee.jpg", "titulo": "barco", "lugar": "Alpsee", "achado": "barco"}
+```
+
+Itens que já existem: `chifres`, `folhas` (coroa de folhas), `rabinho`,
+`coroaReal`, `flor`, `lanterna`, `barco` (barquinho com remo), `capitao`
+(chapéu de capitão), `luneta` e `barbatana`. Foto sem `"achado"` não
+esconde nada; um item novo precisa ser desenhado no código. Depois de
+mexer na lista, rode `python3 tools/gerar_fotos.py`. Só dá pra entrar (e
+achar) nas fotos que têm mapa de profundidade (veja abaixo).
+
 Pro experimento **entrar na foto**, cada foto também tem um mapa de
 profundidade (o quão longe está cada ponto), calculado por um modelo de IA
 (Depth Anything V2, versão small, licença Apache-2.0) e guardado em
