@@ -58,6 +58,10 @@ lá dentro e pode usar. Qual item cada foto dá fica no campo `"achado"` de
 {"arquivo": "alpsee.jpg", "titulo": "barco", "lugar": "Alpsee", "achado": "barco"}
 ```
 
+No experimento **mundo da foto**, o campo `"chao": "agua"` faz o chão de
+dentro da foto virar água (com ondinhas, e o boneco entra com água pela
+cintura); sem ele, o chão é terra.
+
 Itens que já existem: `chifres`, `folhas` (coroa de folhas), `rabinho`,
 `coroaReal`, `flor`, `lanterna`, `barco` (barquinho com remo), `capitao`
 (chapéu de capitão), `luneta` e `barbatana`. Foto sem `"achado"` não

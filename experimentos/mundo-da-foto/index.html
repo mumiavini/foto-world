@@ -1,0 +1,2084 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Foto World · mundo da foto</title>
+<meta name="claude:search" content="Joguinho 3D em terceira pessoa: um boneco palito mal desenhado anda por corredores totalmente brancos de um museu, com contornos pretos tremidos como rabisco, vendo fotos penduradas em quadros. O jogador anda, vira, pula e abre cada foto em tela cheia. Dá para adicionar as próprias fotos, que viram quadros nas paredes. Parecido com uma galeria de arte ou acervo de fotos em estilo desenho à mão.">
+<!-- o manifest (abrir como app) é só da versão principal -->
+<link rel="icon" type="image/png" href="../../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../../icons/icon-180.png">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Foto World">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#111;--font:"Patrick Hand","Comic Sans MS","Chalkboard SE",cursive}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#fff;color:var(--ink);overflow:hidden;font:18px/1.3 var(--font);touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{display:block;position:fixed;inset:0;outline:none}
+.btn{font:inherit;font-size:18px;color:var(--ink);background:#fff;border:2.5px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;padding:6px 14px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center}
+.btn:hover{background:#f3f3f3}
+.btn:focus-visible{outline:3px dashed var(--ink);outline-offset:3px}
+#hud{position:fixed;top:12px;left:12px;font-size:24px;pointer-events:none;background:#fff;padding:2px 10px;border-radius:8px}
+#tools{position:fixed;top:12px;right:12px;max-width:calc(100vw - 150px);display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#camPanel{position:fixed;top:66px;right:12px;width:min(280px,calc(100vw - 24px));background:#fff;border:2.5px solid var(--ink);border-radius:15px 225px 15px 255px/255px 15px 225px 15px;padding:12px 16px;display:grid;gap:10px;font-size:17px}
+#camPanel label{display:grid;gap:2px}
+#camPanel .chk{display:flex;gap:8px;align-items:center;min-height:32px}
+#camPanel input[type=range]{width:100%;accent-color:#111;height:28px}
+#camPanel input[type=checkbox]{width:20px;height:20px;accent-color:#111}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%) rotate(-1deg);background:#fff;border:2px solid var(--ink);border-radius:15px 225px 15px 255px/255px 15px 225px 15px;padding:6px 16px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1}
+#hint{position:fixed;left:0;top:0;transform:translate(-50%,-100%) rotate(-1.5deg);background:#fff;border:2px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;padding:3px 12px;font-size:19px;pointer-events:none;white-space:nowrap}
+#cross{position:fixed;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border:2px solid var(--ink);border-radius:50%;background:#fff;pointer-events:none}
+#lockhint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%) rotate(.8deg);background:#fff;border:2px solid var(--ink);border-radius:15px 225px 15px 255px/255px 15px 225px 15px;padding:5px 16px;font-size:18px;pointer-events:none;white-space:nowrap}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px;background:#fff}
+#viewer{position:fixed;inset:0;background:rgba(255,255,255,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px}
+#viewer figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:10px;max-width:100%;max-height:calc(100% - 120px)}
+#vimg{max-width:min(92vw,1100px);max-height:calc(100vh - 190px);border:4px solid var(--ink);padding:8px;background:#fff;border-radius:3px 6px 2px 5px;transform:rotate(-.6deg);box-shadow:6px 8px 0 rgba(0,0,0,.08)}
+#vcap{font-size:22px}
+#viewer .soon{margin:0;font-size:15px;opacity:.5}
+#pad{position:fixed;left:0;right:0;bottom:0;display:none;justify-content:space-between;align-items:flex-end;padding:0 16px calc(16px + env(safe-area-inset-bottom));pointer-events:none}
+#pad>*{pointer-events:auto}
+#joy{width:128px;height:128px;border:2.5px solid var(--ink);border-radius:52% 48% 50% 50%/48% 52% 48% 52%;background:rgba(255,255,255,.7);position:relative;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border:2.5px solid var(--ink);border-radius:50% 46% 52% 48%;background:#fff}
+#btns{display:flex;gap:12px}
+#btns button{width:64px;height:64px;font:inherit;font-size:24px;background:rgba(255,255,255,.85);color:var(--ink);border:2.5px solid var(--ink);border-radius:255px 25px 225px 25px/25px 225px 25px 255px;touch-action:none}
+#btns button.on{background:#eee}
+@media (pointer:coarse){#pad{display:flex}}
+#tools .btn.on{background:#111;color:#fff}
+#boneco{position:fixed;z-index:10;top:12px;right:12px;bottom:12px;width:min(370px,calc(100vw - 24px));background:#fff;border:2.5px solid var(--ink);border-radius:15px 225px 15px 255px/255px 15px 225px 15px;padding:14px 4px 10px 16px;overflow:hidden;display:flex;flex-direction:column}
+#boneco .scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;gap:6px;align-content:start;padding-right:12px}
+#boneco h2{margin:0;font-weight:normal;font-size:26px}
+#boneco .lbl{margin:8px 0 0;font-size:16px;opacity:.65}
+#boneco .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#boneco .row.end{justify-content:flex-end;padding:10px 12px 0 0;border-top:1.5px dashed #ccc;margin-top:6px}
+#boneco .btn{min-height:40px;font-size:17px;padding:4px 11px}
+#boneco .btn[aria-pressed=true],#boneco .btn.main{background:#111;color:#fff}
+#boneco label.sl{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:8px;font-size:17px}
+#boneco input[type=range]{width:100%;accent-color:#111;height:28px}
+.sw{width:36px;height:36px;border:2.5px solid var(--ink);border-radius:50% 46% 52% 48%/48% 52% 46% 50%;cursor:pointer;padding:0;position:relative;display:inline-block;flex:none}
+.sw[aria-pressed=true]{box-shadow:0 0 0 3px #fff,0 0 0 5.5px var(--ink)}
+.sw.pick{overflow:hidden;background:conic-gradient(#f77,#fd6,#7d8,#7cf,#a8f,#f77)}
+.sw.pick input{opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
+#boneco .modo{display:grid;gap:6px;padding:8px 10px;border:2px dashed #bbb;border-radius:10px;margin-top:4px}
+#boneco .modo p{margin:0;font-size:15px;opacity:.7}
+#bAchados .btn[disabled]{opacity:.45;border-style:dashed;cursor:default;font-size:15px}
+#desenho{position:fixed;inset:0;z-index:15;background:#fafafa;display:grid;grid-template-columns:auto minmax(0,330px);gap:20px;justify-content:center;align-items:center;padding:16px}
+#desenho .folha{height:calc(100vh - 32px);aspect-ratio:2/3;max-width:calc(100vw - 380px);position:relative}
+#dCanvas{position:static;width:100%;height:100%;background:#fff;border:2.5px solid var(--ink);border-radius:6px 10px 5px 8px;touch-action:none;cursor:crosshair;display:block}
+#desenho .ctl{display:grid;gap:8px;align-content:center}
+#desenho h2{margin:0;font-weight:normal;font-size:28px}
+#desenho p{margin:0;font-size:16px;opacity:.7}
+#desenho .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#desenho .btn[aria-pressed=true],#desenho .btn.main{background:#111;color:#fff}
+#desenho .lbl{margin:6px 0 0;font-size:16px;opacity:.65}
+.ponta{display:inline-block;background:#111;border-radius:50%}
+@media (max-width:720px){
+  #desenho{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;align-items:start;justify-items:center;padding:10px;gap:8px}
+  #desenho .folha{height:auto;width:auto;max-width:100%;max-height:100%;aspect-ratio:2/3;min-height:0;height:100%}
+  #desenho .ctl{width:100%;gap:6px}
+  #desenho h2,#desenho .dica{display:none}
+}
+@media (max-width:720px){#boneco{top:auto;left:0;right:0;bottom:0;width:auto;height:52vh;border-radius:22px 22px 0 0;border-bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom))}}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s ease;z-index:20}
+#flash.on{opacity:1}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<div id="loading">montando o museu...</div>
+<div id="hud">Entrada</div>
+<div id="tools">
+  <label class="btn" for="file">+ suas fotos</label>
+  <input type="file" id="file" accept="image/*" multiple hidden>
+  <button id="clear" class="btn" hidden>limpar</button>
+  <button id="bonecoBtn" class="btn">boneco</button>
+  <button id="exitBtn" class="btn" hidden>voltar ao museu</button>
+  <button id="camBtn" class="btn">câmera</button>
+  <button id="fsBtn" class="btn" hidden>tela cheia</button>
+</div>
+<div id="camPanel" hidden>
+  <label>sensibilidade do mouse <input type="range" id="sens" min="0.3" max="3" step="0.05"></label>
+  <label>distância <input type="range" id="distR" min="2" max="6" step="0.1"></label>
+  <label class="chk"><input type="checkbox" id="invY"> inverter vertical</label>
+</div>
+<div id="boneco" role="dialog" aria-label="monte o seu boneco" hidden>
+ <div class="scroll">
+  <h2>meu boneco</h2>
+  <div class="modo">
+    <p id="bModoTxt">monte com as peças abaixo ou desenhe o seu</p>
+    <div class="row"><button id="bDesenhar" class="btn">✏️ desenhar meu boneco</button><button id="bMontado" class="btn" hidden>usar o montado</button></div>
+  </div>
+  <p class="lbl">cor do traço</p><div class="row" id="bTraco"></div>
+  <p class="lbl">cabeça</p><div class="row" id="bFormato"></div>
+  <p class="lbl">cor da cabeça</p><div class="row" id="bPele"></div>
+  <p class="lbl">rosto</p><div class="row" id="bRosto"></div>
+  <p class="lbl">em cima da cabeça</p><div class="row" id="bTopo"></div>
+  <p class="lbl">achados nas fotos <b id="bAchCount"></b></p><div class="row" id="bAchados"></div>
+  <p class="lbl">acessório</p><div class="row" id="bAcessorio"></div>
+  <p class="lbl">cor do chapéu e acessório</p><div class="row" id="bCor"></div>
+  <p class="lbl">corpo</p>
+  <label class="sl">pernas <input type="range" id="bPernas" min="0.6" max="1.7" step="0.05"></label>
+  <label class="sl">braços <input type="range" id="bBracos" min="0.6" max="1.9" step="0.05"></label>
+  <label class="sl">tronco <input type="range" id="bTronco" min="0.6" max="1.5" step="0.05"></label>
+  <label class="sl">cabeça <input type="range" id="bCabeca" min="0.6" max="1.8" step="0.05"></label>
+  <label class="sl">traço <input type="range" id="bEspessura" min="0.5" max="2.4" step="0.05"></label>
+ </div>
+  <div class="row end"><button id="bSortear" class="btn">🎲 sortear</button><button id="bReset" class="btn">original</button><button id="bDone" class="btn main">pronto</button></div>
+</div>
+<div id="desenho" role="dialog" aria-label="desenhe seu boneco" hidden>
+  <div class="folha"><canvas id="dCanvas" width="600" height="900" aria-label="folha pra desenhar o boneco"></canvas></div>
+  <div class="ctl">
+    <h2>desenhe seu boneco</h2>
+    <p class="dica">desenhe do jeito que quiser, de frente, de pé. o jogo procura sozinho a cabeça, os braços e as pernas pra fazer ele andar.</p>
+    <p id="dAchei" class="lbl" style="opacity:1">ainda não tem desenho</p>
+    <p class="lbl">cor</p><div class="row" id="dCores"></div>
+    <p class="lbl">grossura</p><div class="row" id="dPontas"></div>
+    <div class="row"><button id="dDesfazer" class="btn">↶ desfazer</button><button id="dApagar" class="btn">apagar tudo</button><button id="dEsq" class="btn" aria-pressed="true">raio-X</button><button id="dMolde" class="btn" aria-pressed="false">molde</button></div>
+    <div class="row" style="justify-content:flex-end;margin-top:6px"><button id="dCancelar" class="btn">cancelar</button><button id="dPronto" class="btn main">pronto</button></div>
+  </div>
+</div>
+<div id="toast"></div>
+<div id="hint" hidden></div>
+<div id="cross" hidden></div>
+<div id="lockhint" hidden></div>
+<div id="viewer" hidden>
+  <figure><img id="vimg" alt=""><figcaption id="vcap"></figcaption></figure>
+  <p class="soon" id="vsoon"></p>
+  <button id="vclose" class="btn">voltar ao corredor</button>
+</div>
+<div id="flash"></div>
+<div id="pad">
+  <div id="joy" aria-label="andar e virar"><div id="knob"></div></div>
+  <div id="btns"><button data-k="jump" aria-label="pular">⤒</button><button data-k="act" aria-label="ver foto">ver</button></div>
+</div>
+
+<script src="../../experimentos/experimentos.js"></script>
+<script src="../../lib/versoes.js"></script>
+<script src="../../lib/three.min.js"></script>
+<script src="../../fotos/fotos.js"></script>
+<script src="../../fotos/profundidade.js"></script>
+<script>
+{
+const T = THREE, V3 = T.Vector3;
+const $ = id => document.getElementById(id);
+const FONT = '"Patrick Hand","Comic Sans MS","Chalkboard SE",cursive';
+const TOUCH = matchMedia('(pointer:coarse)').matches;
+const bonecoEl = $('boneco'), prov = new V3();
+const hud = $('hud'), viewer = $('viewer'), vimg = $('vimg'), vcap = $('vcap'), toastEl = $('toast'), hintEl = $('hint');
+
+/* ---------- medidas ---------- */
+const C = 4;            // tamanho de cada célula do corredor
+const WH = 3.4;         // altura das paredes
+const FRAME_Y = 1.7;    // altura do centro dos quadros
+const SPEED = 4.2, TURN = 2.6, JUMP = 5.2, GRAV = 15, RAD = .35;
+
+/* ---------- three.js ---------- */
+const renderer = new T.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.setClearColor(0xffffff);
+document.body.prepend(renderer.domElement);
+const scene = new T.Scene();
+const actorScene = new T.Scene(); // o boneco, desenhado por último, por cima do museu e das fotos
+scene.fog = new T.Fog(0xffffff, 9, 34);
+const camera = new T.PerspectiveCamera(62, 1, .05, 500); // longe o bastante pro céu das fotos
+scene.add(new T.AmbientLight(0xffffff, .9));
+const sun = new T.DirectionalLight(0xffffff, .14); sun.position.set(2, 4, 1.2); scene.add(sun);
+function resize() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 80 : 62; if (typeof shiftView === 'function') shiftView(); camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+
+const INK = new T.LineBasicMaterial({ color: 0x111111 });
+const FAINT = new T.LineBasicMaterial({ color: 0xd4d4d4 });
+const BLACK = new T.MeshBasicMaterial({ color: 0x111111 });
+const WHITE = new T.MeshBasicMaterial({ color: 0xffffff });
+
+/* ---------- traço "mal feito" que treme ---------- */
+const boil = [];
+const rnd = (a = 1) => (Math.random() - .5) * 2 * a;
+// segs: [a, b, n?] — n é a normal da superfície (a linha fica um tiquinho à frente dela)
+function sketch(segs, mat = INK, amp = .022, variants = 3, strokes = 2) {
+  const g = new T.Group();
+  for (let v = 0; v < variants; v++) {
+    const pos = [];
+    for (const [a, b, n] of segs) for (let s = 0; s < strokes; s++) {
+      const dir = b.clone().sub(a), len = dir.length(); dir.normalize();
+      const k = Math.max(1, Math.round(len / .6));
+      const A = a.clone().addScaledVector(dir, -Math.random() * .05), B = b.clone().addScaledVector(dir, Math.random() * .08);
+      let prev = null;
+      for (let i = 0; i <= k; i++) {
+        const p = A.clone().lerp(B, i / k), j = new V3(rnd(amp), rnd(amp), rnd(amp));
+        if (n) { j.addScaledVector(n, -j.dot(n)); p.addScaledVector(n, .012); }
+        p.add(j);
+        if (prev) pos.push(prev.x, prev.y, prev.z, p.x, p.y, p.z);
+        prev = p;
+      }
+    }
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    const ls = new T.LineSegments(geo, mat); ls.visible = v === 0; g.add(ls);
+  }
+  if (variants > 1) boil.push(g);
+  return g;
+}
+
+/* ---------- fotos de exemplo (geradas) ---------- */
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function grad(g, y0, y1, cs) { const lg = g.createLinearGradient(0, y0, 0, y1); cs.forEach((c, i) => lg.addColorStop(i / (cs.length - 1), c)); return lg; }
+function ridge(g, r, w, h, base, amp, color, step = 16) {
+  g.fillStyle = color; g.beginPath(); g.moveTo(0, h); let y = base + (r() - .5) * amp * 2;
+  for (let x = 0; x <= w + step; x += step) { y += (r() - .5) * amp; y = Math.max(base - amp * 3, Math.min(base + amp * 2, y)); g.lineTo(x, y); }
+  g.lineTo(w, h); g.fill();
+}
+function dot(g, x, y, r, c) { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+function stars(g, r, w, h, n) { for (let i = 0; i < n; i++) dot(g, r() * w, r() * h, r() * 1.3 + .3, `rgba(255,255,255,${.3 + r() * .7})`); }
+
+const KINDS = [
+  ['pôr do sol', 0, (g, w, h, r) => {
+    g.fillStyle = grad(g, 0, h * .62, ['#2a1747', '#8a2f6b', '#e8577a', '#ffb36b']); g.fillRect(0, 0, w, h * .62);
+    const sx = w * (.3 + r() * .4), sr = h * .09; dot(g, sx, h * .57, sr, '#ffe9a8');
+    g.fillStyle = grad(g, h * .62, h, ['#4a2c5e', '#1b1030']); g.fillRect(0, h * .62, w, h);
+    for (let i = 0; i < 22; i++) { const y = h * .63 + i * h * .016, ww = sr * (.4 + r() * 1.8) * (1 - i / 30); g.fillStyle = 'rgba(255,200,130,.6)'; g.fillRect(sx - ww / 2, y, ww, 2); }
+  }],
+  ['montanhas', 0, (g, w, h, r) => {
+    g.fillStyle = grad(g, 0, h, ['#4fa3e0', '#cfeeff']); g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 4; i++) { const x = r() * w, y = h * (.1 + r() * .2); for (let k = 0; k < 4; k++) dot(g, x + k * 18, y + (k % 2) * 6, 16 + r() * 10, 'rgba(255,255,255,.8)'); }
+    ridge(g, r, w, h, h * .45, 22, '#93acc4'); ridge(g, r, w, h, h * .58, 20, '#5b7896'); ridge(g, r, w, h, h * .72, 14, '#34506b'); ridge(g, r, w, h, h * .88, 5, '#1e3346', 30);
+  }],
+  ['floresta', 1, (g, w, h, r) => {
+    g.fillStyle = grad(g, 0, h, ['#bfe0d0', '#eef7ef']); g.fillRect(0, 0, w, h);
+    ridge(g, r, w, h, h * .45, 8, '#9cc5a6', 24);
+    ['#6f9f7a', '#3f7a50', '#1f4a2e'].forEach((c, L) => {
+      for (let i = 0; i < 14 - L * 3; i++) {
+        const x = r() * w, b = h * (.55 + .15 * L) + r() * 20, th = 70 + L * 60 + r() * 40, tw = th * .42;
+        g.fillStyle = '#3a2a1a'; g.fillRect(x - 3 - L, b - 4, 6 + L * 2, 18 + L * 6);
+        g.fillStyle = c; for (let k = 0; k < 3; k++) { const y = b - k * th * .28; g.beginPath(); g.moveTo(x - tw / 2 * (1 - k * .2), y); g.lineTo(x + tw / 2 * (1 - k * .2), y); g.lineTo(x, y - th * .45); g.fill(); }
+      }
+      g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(0, h * (.5 + .15 * L), w, h * .08);
+    });
+    g.fillStyle = '#1a3a22'; g.fillRect(0, h * .93, w, h);
+  }],
+  ['cidade à noite', 0, (g, w, h, r) => {
+    g.fillStyle = grad(g, 0, h, ['#070b24', '#1d2660', '#4b3a7a']); g.fillRect(0, 0, w, h);
+    stars(g, r, w, h * .5, 90); dot(g, w * (.15 + r() * .7), h * .2, 22, '#f4f0d8');
+    [['#262c5a', .45, 0], ['#111530', .3, 1]].forEach(([c, min, win]) => {
+      for (let x = -10; x < w;) {
+        const bw = 30 + r() * 45, bh = h * (min + r() * .35); g.fillStyle = c; g.fillRect(x, h - bh, bw, bh);
+        if (win) for (let wy = h - bh + 8; wy < h - 10; wy += 12) for (let wx = x + 5; wx < x + bw - 6; wx += 9) if (r() < .32) { g.fillStyle = r() < .8 ? '#ffd36b' : '#9fd8ff'; g.fillRect(wx, wy, 4, 6); }
+        x += bw + 2;
+      }
+    });
+  }],
+  ['praia', 0, (g, w, h, r) => {
+    g.fillStyle = grad(g, 0, h * .5, ['#5ec4f2', '#dff5ff']); g.fillRect(0, 0, w, h * .5);
+    dot(g, w * .8, h * .14, 26, '#fff6c8');
+    g.fillStyle = grad(g, h * .5, h * .72, ['#0f86b0', '#5fd0e0']); g.fillRect(0, h * .5, w, h * .22);
+    g.fillStyle = grad(g, h * .72, h, ['#f6dfae', '#e8c787']); g.fillRect(0, h * .72, w, h);
+    g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; g.beginPath();
+    for (let x = 0; x <= w; x += 6) g.lineTo(x, h * .72 + Math.sin(x * .05) * 3); g.stroke();
+    const ux = w * (.2 + r() * .6), uy = h * .8; g.strokeStyle = '#555'; g.lineWidth = 3; g.beginPath(); g.moveTo(ux, uy - 50); g.lineTo(ux + 4, uy + 30); g.stroke();
+    for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? '#fff' : '#e63946'; g.beginPath(); g.moveTo(ux, uy - 50); g.arc(ux, uy - 50, 50, Math.PI + i * Math.PI / 6, Math.PI + (i + 1) * Math.PI / 6); g.fill(); }
+  }],
+  ['campo de flores', 0, (g, w, h, r) => {
+    g.fillStyle = grad(g, 0, h * .55, ['#7cc4f5', '#e9f6ff']); g.fillRect(0, 0, w, h * .55);
+    ridge(g, r, w, h, h * .5, 4, '#9bd27a', 30);
+    g.fillStyle = grad(g, h * .55, h, ['#6dbb4f', '#2f7a25']); g.fillRect(0, h * .55, w, h);
+    const cs = ['#ff7eb6', '#ffd84a', '#ffffff', '#ff5a5a', '#c18cff'];
+    for (let i = 0; i < 300; i++) { const f = r() ** .7, y = h * .55 + f * h * .45; dot(g, r() * w, y, 1 + f * 6, cs[(r() * cs.length) | 0]); }
+  }],
+  ['deserto', 0, (g, w, h, r) => {
+    g.fillStyle = grad(g, 0, h, ['#ff9e6b', '#ffd6a0']); g.fillRect(0, 0, w, h);
+    dot(g, w * (.2 + r() * .6), h * .35, 46, 'rgba(255,245,210,.9)');
+    ['#e7a462', '#d48a4a', '#b8693a'].forEach((c, L) => {
+      const base = h * (.55 + L * .14), f = .006 + r() * .01, p = r() * 6, a = 14 + L * 6;
+      g.fillStyle = c; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 6) g.lineTo(x, base + Math.sin(x * f + p) * a); g.lineTo(w, h); g.fill();
+    });
+    const cx = w * (.1 + r() * .8), cy = h * .82; g.fillStyle = '#3b4a2a'; g.fillRect(cx - 5, cy - 50, 10, 50); g.fillRect(cx - 18, cy - 34, 8, 18); g.fillRect(cx - 18, cy - 20, 18, 6); g.fillRect(cx + 10, cy - 42, 8, 16); g.fillRect(cx, cy - 30, 18, 6);
+  }],
+  ['aurora', 0, (g, w, h, r) => {
+    g.fillStyle = grad(g, 0, h, ['#020615', '#0b1d3a']); g.fillRect(0, 0, w, h); stars(g, r, w, h * .7, 140);
+    g.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 3; k++) {
+      const p = r() * 6, f = .008 + r() * .01, base = h * (.2 + k * .08), col = k === 1 ? '120,160,255' : '80,255,170';
+      for (let x = 0; x < w; x += 3) { const y = base + Math.sin(x * f + p) * 30 + Math.sin(x * f * 2.3) * 10; const lg = g.createLinearGradient(0, y, 0, y + h * .3); lg.addColorStop(0, `rgba(${col},0)`); lg.addColorStop(.2, `rgba(${col},.22)`); lg.addColorStop(1, `rgba(${col},0)`); g.fillStyle = lg; g.fillRect(x, y, 3, h * .3); }
+    }
+    g.globalCompositeOperation = 'source-over'; ridge(g, r, w, h, h * .78, 12, '#02040a');
+  }],
+  ['luzes', 1, (g, w, h, r) => {
+    g.fillStyle = grad(g, 0, h, ['#1a0f2e', '#0a0a14']); g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 46; i++) dot(g, r() * w, r() * h, 8 + r() * 50, `hsla(${20 + r() * 320},90%,65%,${.12 + r() * .35})`);
+  }],
+];
+function finish(g, w, h, r) {
+  const rg = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .3, w / 2, h / 2, Math.max(w, h) * .75);
+  rg.addColorStop(0, 'rgba(0,0,0,0)'); rg.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = rg; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 3000; i++) { g.fillStyle = r() < .5 ? 'rgba(0,0,0,.07)' : 'rgba(255,255,255,.07)'; g.fillRect(r() * w, r() * h, 1, 1); }
+}
+const phCache = [];
+function placeholder(i) {
+  if (phCache[i]) return phCache[i];
+  const [name, portrait, fn] = KINDS[i % KINDS.length], r = rng(i * 7919 + 13);
+  const c = document.createElement('canvas'); c.width = portrait ? 360 : 480; c.height = portrait ? 480 : 360;
+  const g = c.getContext('2d'); fn(g, c.width, c.height, r); finish(g, c.width, c.height, r);
+  return phCache[i] = { thumb: c, w: c.width, h: c.height, name, user: false };
+}
+
+/* ---------- suas fotos (IndexedDB, opcional) ---------- */
+let userPhotos = [], acervo = [], dbOk = true;
+// fotos do acervo (fotos/fotos.js), carregadas uma vez no começo
+async function loadAcervo() {
+  const list = Array.isArray(window.FOTOS) ? window.FOTOS : [];
+  const out = await Promise.all(list.map(async f => {
+    try { const img = await loadImg(f.src); return { thumb: thumbOf(img), url: f.src, name: String(f.name || ''), place: String(f.place || ''), w: img.naturalWidth, h: img.naturalHeight, user: true, depth: (window.PROFUNDIDADE || {})[f.name] || null, chao: f.chao || 'terra' }; }
+    catch { return null; }
+  }));
+  acervo = out.filter(Boolean);
+}
+function db() {
+  return new Promise((res, rej) => {
+    const q = indexedDB.open('foto-world', 1);
+    q.onupgradeneeded = () => q.result.createObjectStore('photos', { keyPath: 'id', autoIncrement: true });
+    q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+  });
+}
+async function dbDo(mode, fn) {
+  const d = await db();
+  return new Promise((res, rej) => { const tx = d.transaction('photos', mode), q = fn(tx.objectStore('photos')); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); });
+}
+function thumbOf(img) {
+  const k = Math.min(1, 1024 / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c;
+}
+async function loadImg(src) { const img = new Image(); img.src = src; await img.decode(); return img; }
+async function makeUser(blob, name, id) {
+  const url = URL.createObjectURL(blob), img = await loadImg(url);
+  return { thumb: thumbOf(img), url, name, w: img.naturalWidth, h: img.naturalHeight, user: true, id };
+}
+async function shrink(file) {
+  const src = URL.createObjectURL(file);
+  try {
+    const img = await loadImg(src), k = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise(res => c.toBlob(res, 'image/jpeg', .88));
+  } finally { URL.revokeObjectURL(src); }
+}
+async function addFiles(files) {
+  if (cur || dive) { toast('volte pro museu pra pendurar fotos'); return; }
+  const list = [...files].filter(f => f.type.startsWith('image/'));
+  if (!list.length) return;
+  toast(`pendurando ${list.length} foto${list.length > 1 ? 's' : ''}...`);
+  let ok = 0;
+  for (const f of list) {
+    try {
+      const blob = await shrink(f), name = f.name.replace(/\.[^.]+$/, '');
+      let id = null;
+      if (dbOk) { try { id = await dbDo('readwrite', s => s.add({ name, blob, added: Date.now() })); } catch { dbOk = false; } }
+      userPhotos.push(await makeUser(blob, name, id)); ok++;
+    } catch { /* imagem que o navegador não abre */ }
+  }
+  rebuild();
+  toast(ok ? `${ok} foto${ok > 1 ? 's' : ''} no acervo${dbOk ? '' : ' (só nesta sessão)'}` : 'não consegui abrir essas imagens');
+}
+async function clearUser() {
+  userPhotos.forEach(p => URL.revokeObjectURL(p.url)); userPhotos = [];
+  if (dbOk) try { await dbDo('readwrite', s => s.clear()); } catch { }
+  rebuild(); toast('suas fotos foram retiradas');
+}
+async function loadSaved() {
+  try {
+    const rows = await dbDo('readonly', s => s.getAll());
+    for (const r of rows || []) try { userPhotos.push(await makeUser(r.blob, r.name, r.id)); } catch { }
+    if (userPhotos.length) { rebuild(); toast(`${userPhotos.length} foto${userPhotos.length > 1 ? 's' : ''} suas no acervo`); }
+  } catch { dbOk = false; }
+}
+
+/* ---------- planta do museu (grade de células) ---------- */
+// Entrada (sala 3x3) → galeria principal (corredor reto) → corredores laterais alternando lados
+const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+function layout(wings) {
+  const s = new Set(), add = (i, j) => s.add(i + ',' + j);
+  for (let i = -3; i <= -1; i++) for (let j = -1; j <= 1; j++) add(i, j);
+  for (let i = 0; i <= 2 * wings; i++) add(i, 0);
+  for (let k = 0; k < wings; k++) { const x = 2 * k + 1, sd = k % 2 ? 1 : -1; for (let d = 1; d <= 3; d++) add(x, sd * d); }
+  return s;
+}
+const SIGN = '-3,0,-1,0';
+function faceList(floor) {
+  const has = (i, j) => floor.has(i + ',' + j), seen = new Set(['-2,0']), q = [[-2, 0]], out = [];
+  while (q.length) {
+    const [i, j] = q.shift();
+    for (const [dx, dz] of DIRS) {
+      const ni = i + dx, nj = j + dz;
+      if (!has(ni, nj)) { if (`${i},${j},${dx},${dz}` !== SIGN) out.push({ i, j, dx, dz }); }
+      else if (!seen.has(ni + ',' + nj)) { seen.add(ni + ',' + nj); q.push([ni, nj]); }
+    }
+  }
+  return out;
+}
+function placeName(x, z) {
+  const i = Math.round(x / C), j = Math.round(z / C);
+  if (i < 0) return 'Entrada';
+  if (j === 0) return 'Galeria principal';
+  return 'Corredor ' + ((i - 1) / 2 + 1);
+}
+
+/* ---------- construção do mundo ---------- */
+const starOf = {}; // estrelinhas dos quadros, por achado
+let world = null, floorSet = new Set(), wallMesh = null, frames = [], pickables = [];
+const isFloor = (x, z) => cur ? photoWalk(cur, x, z) : floorSet.has(Math.round(x / C) + ',' + Math.round(z / C));
+const cellFloor = (i, j) => floorSet.has(i + ',' + j);
+
+function canvasTex(c) { const t = new T.CanvasTexture(c); t.anisotropy = 4; return t; }
+function plaqueTex(text) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 96; const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 512, 96); g.fillStyle = '#222'; g.font = `52px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, 256, 50, 490); return canvasTex(c);
+}
+function signTex() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 640; const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 1024, 640); g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `104px ${FONT}`; g.fillText('meu acervo de fotos', 512, 110);
+  g.strokeStyle = '#111'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(170, 182); g.quadraticCurveTo(512, 196, 860, 178); g.stroke();
+  const lines = TOUCH
+    ? ['joystick: andar', 'arraste a tela pra girar a câmera', '⤒ pula · toque numa foto pra ver', 'vire pra trás e entre no museu']
+    : ['clique na tela e use o mouse pra olhar', 'W A S D andar · ← → girar · shift corre', 'espaço pula · clique ou E vê a foto', 'Esc solta o mouse · botão câmera ajusta'];
+  g.fillStyle = '#444'; g.font = `50px ${FONT}`; lines.forEach((s, i) => g.fillText(s, 512, 270 + i * 70));
+  g.fillStyle = '#999'; g.font = `38px ${FONT}`; g.fillText('+ suas fotos: botão lá em cima', 512, 580);
+  return canvasTex(c);
+}
+
+function faceFrame(f) {
+  const n = new V3(-f.dx, 0, -f.dz), t = new V3(n.z, 0, -n.x);
+  const c = new V3(f.i * C + f.dx * C / 2, 0, f.j * C + f.dz * C / 2);
+  return { n, t, c, rot: Math.atan2(n.x, n.z) };
+}
+
+function dispose(o) {
+  o.traverse(m => {
+    if (m.geometry) m.geometry.dispose();
+    if (m.material && m.material !== INK && m.material !== FAINT && m.material !== BLACK && m.material !== WHITE) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); }
+  });
+}
+
+function buildWorld() {
+  if (world) { scene.remove(world); dispose(world); }
+  boil.length = 0; frames = []; pickables = [];
+  world = new T.Group(); scene.add(world);
+
+  // fotos de verdade primeiro (acervo + as que você adicionou); sem nenhuma, usa as de exemplo
+  const real = acervo.concat(userPhotos);
+  let wings = real.length ? 1 : 3; while (faceList(layout(wings)).length < real.length) wings++;
+  floorSet = layout(wings);
+  const all = faceList(floorSet);
+  // espalha as fotos pelas paredes quando sobra parede
+  const faces = real.length ? real.map((_, i) => all[Math.floor(i * all.length / real.length)]) : all;
+
+  // piso
+  let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
+  floorSet.forEach(k => { const [i, j] = k.split(',').map(Number); minX = Math.min(minX, i); maxX = Math.max(maxX, i); minZ = Math.min(minZ, j); maxZ = Math.max(maxZ, j); });
+  const fw = (maxX - minX + 3) * C, fd = (maxZ - minZ + 3) * C;
+  const floor = new T.Mesh(new T.PlaneGeometry(fw, fd), new T.MeshLambertMaterial({ color: 0xffffff }));
+  floor.rotation.x = -Math.PI / 2; floor.position.set((minX + maxX) / 2 * C, 0, (minZ + maxZ) / 2 * C); world.add(floor);
+  const tiles = [];
+  floorSet.forEach(k => {
+    const [i, j] = k.split(',').map(Number), x0 = i * C - C / 2, z0 = j * C - C / 2;
+    for (let s = 0; s < C; s++) {
+      tiles.push([new V3(x0 + s, .004, z0), new V3(x0 + s, .004, z0 + C)]);
+      tiles.push([new V3(x0, .004, z0 + s), new V3(x0 + C, .004, z0 + s)]);
+    }
+  });
+  world.add(sketch(tiles, FAINT, .012, 1, 1));
+
+  // paredes (uma malha só) + contornos
+  const pos = [], nor = [], segs = [], m4 = new T.Matrix4(), q = new T.Quaternion();
+  const allFaces = [];
+  floorSet.forEach(k => { const [i, j] = k.split(',').map(Number); for (const [dx, dz] of DIRS) if (!cellFloor(i + dx, j + dz)) allFaces.push({ i, j, dx, dz }); });
+  for (const f of allFaces) {
+    const { n, t, c, rot } = faceFrame(f);
+    const g = new T.PlaneGeometry(C, WH).toNonIndexed();
+    m4.compose(new V3(c.x, WH / 2, c.z), q.setFromAxisAngle(new V3(0, 1, 0), rot), new V3(1, 1, 1));
+    g.applyMatrix4(m4);
+    pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); g.dispose();
+    const L = c.clone().addScaledVector(t, -C / 2), R = c.clone().addScaledVector(t, C / 2);
+    segs.push([L.clone().setY(.01), R.clone().setY(.01), n], [L.clone().setY(WH), R.clone().setY(WH), n]);
+    for (const e of [-1, 1]) {
+      const ni = f.i + Math.round(t.x * e), nj = f.j + Math.round(t.z * e);
+      const continues = cellFloor(ni, nj) && !cellFloor(ni + f.dx, nj + f.dz);
+      if (!continues) { const P = c.clone().addScaledVector(t, e * C / 2); segs.push([P.clone().setY(0), P.clone().setY(WH), n]); }
+    }
+  }
+  const wg = new T.BufferGeometry();
+  wg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); wg.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+  wallMesh = new T.Mesh(wg, new T.MeshLambertMaterial({ color: 0xffffff, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+  world.add(wallMesh); world.add(sketch(segs));
+
+  // placa de boas-vindas
+  {
+    const [i, j, dx, dz] = SIGN.split(',').map(Number), { n, c, rot } = faceFrame({ i, j, dx, dz });
+    const sg = new T.Mesh(new T.PlaneGeometry(3.3, 2.06), new T.MeshBasicMaterial({ map: signTex() }));
+    sg.position.set(c.x, FRAME_Y, c.z).addScaledVector(n, .03); sg.rotation.y = rot; world.add(sg);
+  }
+
+  // quadros
+  faces.forEach((f, idx) => {
+    const ph = real.length ? real[idx] : placeholder(idx);
+    const { n, c, rot } = faceFrame(f);
+    const ar = ph.w / ph.h, w = ar >= 1.8 / 1.55 ? 1.8 : 1.55 * ar, h = w / ar;
+    const g = new T.Group(); g.position.set(c.x, FRAME_Y, c.z).addScaledVector(n, .03); g.rotation.y = rot;
+    const tilt = new T.Group(); tilt.rotation.z = ph.depth ? 0 : rnd(.018); g.add(tilt);
+    const mat = new T.Mesh(new T.PlaneGeometry(w + .24, h + .24), WHITE); tilt.add(mat);
+    const tex = canvasTex(ph.thumb);
+    const photo = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tex })); photo.position.z = .012; tilt.add(photo);
+    const b = .085, o = .16;
+    [[w + o * 2 + b, b, 0, h / 2 + o], [w + o * 2 + b, b, 0, -h / 2 - o], [b, h + o * 2, w / 2 + o, 0], [b, h + o * 2, -w / 2 - o, 0]].forEach(([bw, bh, x, y]) => {
+      const m = new T.Mesh(new T.BoxGeometry(bw, bh, .06), BLACK); m.position.set(x, y, .03); tilt.add(m);
+    });
+    const top = h / 2 + o + b / 2, nail = new V3(0, top + .42, .01);
+    tilt.add(sketch([[nail, new V3(-w / 2 + .1, top, .01)], [nail, new V3(w / 2 - .1, top, .01)]], INK, .01));
+    const nm = new T.Mesh(new T.SphereGeometry(.03, 8, 6), BLACK); nm.position.copy(nail); tilt.add(nm);
+    const label = `${idx + 1} · ${ph.name.length > 20 ? ph.name.slice(0, 19) + '…' : ph.name}`;
+    const pl = new T.Mesh(new T.PlaneGeometry(.95, .18), new T.MeshBasicMaterial({ map: plaqueTex(label) }));
+    pl.position.set(0, -h / 2 - o - .32, .01); g.add(pl);
+    const pb = .475, ph2 = .09, py = pl.position.y;
+    g.add(sketch([[new V3(-pb, py - ph2, .015), new V3(pb, py - ph2, .015)], [new V3(-pb, py + ph2, .015), new V3(pb, py + ph2, .015)], [new V3(-pb, py - ph2, .015), new V3(-pb, py + ph2, .015)], [new V3(pb, py - ph2, .015), new V3(pb, py + ph2, .015)]], INK, .008));
+    world.add(g);
+    const fr = { ph, n: idx + 1, pos: new V3(c.x, FRAME_Y, c.z).addScaledVector(n, .05), normal: n, top: h / 2 + o, photo, w, h, c: c.clone(), rot };
+    const pick = new T.Mesh(new T.PlaneGeometry(w + .7, h + .9), WHITE); pick.visible = false; pick.position.set(0, -.1, .03); g.add(pick);
+    pick.userData.frame = fr; frames.push(fr); pickables.push(pick);
+    const achId = itemDaFoto(ph.name);
+    if (achId && ph.depth && !achados.includes(achId)) {
+      const st = new T.Shape(); for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 - Math.PI / 2, rr = k % 2 ? .045 : .11; st[k ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, Math.sin(a) * rr); }
+      const star = new T.Mesh(new T.ShapeGeometry(st), new T.MeshBasicMaterial({ color: '#f6c945' })); star.position.set(pb + .14, py, .02); g.add(star);
+      const so = new T.Mesh(new T.ShapeGeometry(st), new T.MeshBasicMaterial({ color: 0x111111 })); so.scale.setScalar(1.3); so.position.set(pb + .14, py, .015); g.add(so);
+      starOf[achId] = [star, so];
+    }
+  });
+  setupPortals();
+}
+function rebuild() {
+  buildWorld();
+  if (!isFloor(P.pos.x, P.pos.z)) { P.pos.set(-1.2 * C, 0, 0); P.heading = -Math.PI / 2; }
+  $('clear').hidden = !userPhotos.length;
+}
+
+/* ---------- boneco palito (mal feito) ---------- */
+/* escolhas do boneco (guardadas no navegador) */
+/* ---------- achados: um item escondido dentro de cada foto ---------- */
+// slot: onde ele vai no boneco (um de cada vez por slot); ponto: em que parte do corpo encaixa
+// os itens que existem; qual foto dá qual item fica em fotos/lista.json (campo "achado")
+const ITENS = {
+  chifres: { nome: 'chifres de cervo', slot: 'cabeca', ponto: 'headTop' },
+  folhas: { nome: 'coroa de folhas', slot: 'cabeca', ponto: 'headTop' },
+  rabinho: { nome: 'rabinho de cervo', slot: 'costas', ponto: 'hipBack' },
+  coroaReal: { nome: 'coroa real', slot: 'cabeca', ponto: 'headTop' },
+  flor: { nome: 'flor do campo', slot: 'mao', ponto: 'hand' },
+  lanterna: { nome: 'lanterna', slot: 'mao', ponto: 'hand' },
+  barco: { nome: 'barquinho com remo', slot: 'montaria', ponto: 'ground' },
+  capitao: { nome: 'chapéu de capitão', slot: 'cabeca', ponto: 'headTop' },
+  luneta: { nome: 'luneta', slot: 'mao', ponto: 'hand' },
+  barbatana: { nome: 'barbatana de golfinho', slot: 'costas', ponto: 'back' },
+};
+const FOTOS_LISTA = Array.isArray(window.FOTOS) ? window.FOTOS : [];
+const itemDaFoto = nome => { const f = FOTOS_LISTA.find(f => f.name === nome); return f && ITENS[f.achado] ? f.achado : null; };
+const fotoDoItem = id => { const f = FOTOS_LISTA.find(f => f.achado === id); return f ? f.name : null; };
+const ITENS_EM_FOTOS = () => Object.keys(ITENS).filter(fotoDoItem); // só os que estão escondidos em alguma foto
+let achados = [];
+try { achados = JSON.parse(localStorage.getItem('foto-world-achados') || '[]'); } catch { }
+const saveAchados = () => { try { localStorage.setItem('foto-world-achados', JSON.stringify(achados)); } catch { } };
+const INK_C = '#111111';
+function ol(geo, cor, k = 1.12, mats) { // forma colorida com contorno de traço
+  const g = new T.Group(), m = new T.Mesh(geo, new T.MeshBasicMaterial({ color: cor })), o = new T.Mesh(geo, new T.MeshBasicMaterial({ color: INK_C, side: T.BackSide }));
+  o.scale.setScalar(k); g.add(m, o); return g;
+}
+let glowTex = null;
+function glow(cor, size) {
+  if (!glowTex) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), rg = g.createRadialGradient(32, 32, 0, 32, 32, 32); rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(.35, 'rgba(255,255,255,.55)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = rg; g.fillRect(0, 0, 64, 64); glowTex = new T.CanvasTexture(c); }
+  const s = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: cor, transparent: true, depthWrite: false })); s.scale.setScalar(size); return s;
+}
+function makeItem(id) {
+  const g = new T.Group(), at = (o, x, y, z) => { o.position.set(x, y, z); g.add(o); return o; };
+  switch (id) {
+    case 'chifres':
+      for (const s of [-1, 1]) {
+        const a = new T.Group(); a.position.set(s * .07, -.01, 0); a.rotation.z = -s * .45; g.add(a);
+        const beam = ol(new T.CylinderGeometry(.014, .02, .24, 6), '#8b5a2b', 1.25); beam.position.y = .12; a.add(beam);
+        [[.1, .5], [.18, -.6], [.22, .35]].forEach(([y, r2]) => { const t = new T.Group(); t.position.y = y; t.rotation.z = s * r2; a.add(t); const tine = ol(new T.CylinderGeometry(.01, .014, .09, 5), '#8b5a2b', 1.3); tine.position.y = .045; t.add(tine); });
+      }
+      break;
+    case 'folhas':
+      for (let i = 0; i < 10; i++) {
+        const a = i / 10 * Math.PI * 2, l = ol(new T.SphereGeometry(.05, 8, 6), i % 2 ? '#3f8f4e' : '#7cc25a', 1.15);
+        l.scale.set(.6, .35, 1); l.position.set(Math.sin(a) * .15, -.04 + (i % 2) * .02, Math.cos(a) * .14); l.rotation.y = a + Math.PI / 2; l.rotation.z = .5; g.add(l);
+      }
+      break;
+    case 'coroaReal': {
+      const ring = new T.Mesh(new T.CylinderGeometry(.13, .13, .06, 20, 1, true), new T.MeshBasicMaterial({ color: '#f2c230', side: T.DoubleSide })); ring.position.y = -.01; g.add(ring);
+      for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; at(ol(new T.ConeGeometry(.035, .1, 4), '#f2c230', 1.2), Math.sin(a) * .13, .07, Math.cos(a) * .13); at(ol(new T.SphereGeometry(.018, 8, 6), i % 2 ? '#e63946' : '#3a86ff', 1.3), Math.sin(a + .6) * .135, -.01, Math.cos(a + .6) * .135); }
+      const rim = new T.Mesh(new T.TorusGeometry(.13, .007, 4, 24), new T.MeshBasicMaterial({ color: INK_C })); rim.rotation.x = Math.PI / 2; rim.position.y = -.04; g.add(rim);
+      break;
+    }
+    case 'capitao': {
+      at(ol(new T.CylinderGeometry(.155, .15, .07, 20), '#1d2b53'), 0, -.01, 0);
+      const crown = at(ol(new T.CylinderGeometry(.2, .16, .06, 20), '#ffffff'), 0, .05, -.01);
+      const visor = at(ol(new T.CylinderGeometry(.12, .12, .015, 16, 1, false, -Math.PI / 2, Math.PI), '#111111', 1.1), 0, -.04, .1);
+      at(ol(new T.SphereGeometry(.025, 8, 6), '#f2c230', 1.3), 0, .015, .155);
+      break;
+    }
+    case 'rabinho': at(ol(new T.SphereGeometry(.055, 10, 8), '#fff7ea', 1.18), 0, 0, -.03); at(ol(new T.SphereGeometry(.03, 8, 6), '#b07a4f', 1.2), 0, .04, -.05); break;
+    case 'barbatana': {
+      const f = ol(new T.ConeGeometry(.11, .26, 4), '#7d93a8', 1.12); f.scale.set(1, 1, .25); f.rotation.set(-.5, Math.PI / 2, 0); f.position.set(0, .06, -.09); g.add(f);
+      break;
+    }
+    case 'flor': {
+      at(ol(new T.CylinderGeometry(.008, .008, .3, 5), '#3f8f4e', 1.3), 0, .13, .02);
+      const fl = new T.Group(); fl.position.set(0, .3, .02); g.add(fl);
+      fl.add(ol(new T.SphereGeometry(.03, 8, 6), '#f6c945', 1.2));
+      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, pt = ol(new T.SphereGeometry(.03, 8, 6), '#ffffff', 1.2); pt.scale.set(1.4, .6, .5); pt.position.set(Math.cos(a) * .055, Math.sin(a) * .055, 0); pt.rotation.z = a; fl.add(pt); }
+      break;
+    }
+    case 'lanterna': {
+      const hang = new T.Group(); hang.position.y = -.03; g.add(hang);
+      hang.add(new T.Mesh(new T.TorusGeometry(.035, .006, 4, 12, Math.PI), new T.MeshBasicMaterial({ color: INK_C })));
+      const body = new T.Group(); body.position.y = -.11; hang.add(body);
+      body.add(ol(new T.BoxGeometry(.09, .12, .09), '#ffd75e', 1.12));
+      const cap = ol(new T.ConeGeometry(.075, .05, 4), '#333333', 1.12); cap.position.y = .085; cap.rotation.y = Math.PI / 4; body.add(cap);
+      const base = ol(new T.BoxGeometry(.1, .02, .1), '#333333', 1.15); base.position.y = -.07; body.add(base);
+      body.add(glow('#ffd75e', .55));
+      break;
+    }
+    case 'luneta': {
+      const l = new T.Group(); l.rotation.x = Math.PI / 2 - .5; g.add(l);
+      const a = ol(new T.CylinderGeometry(.025, .03, .2, 10), '#b8862b', 1.15); a.position.y = .08; l.add(a);
+      const b = ol(new T.CylinderGeometry(.033, .033, .16, 10), '#5b3a1e', 1.15); b.position.y = .24; l.add(b);
+      const lens = new T.Mesh(new T.CircleGeometry(.03, 12), new T.MeshBasicMaterial({ color: '#9fd8ff' })); lens.position.y = .321; lens.rotation.x = -Math.PI / 2; l.add(lens);
+      break;
+    }
+    case 'barco': {
+      const boat = new T.Group(); boat.position.y = .42; g.add(boat); g.userData.boat = boat;
+      const hull = ol(new T.SphereGeometry(.5, 18, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), '#a0632f', 1.06); hull.scale.set(.62, .5, 1.15); hull.children.forEach(m => m.material.side = T.DoubleSide); hull.children[1].material.side = T.BackSide; boat.add(hull);
+      const rim = new T.Mesh(new T.TorusGeometry(.5, .018, 5, 28), new T.MeshBasicMaterial({ color: INK_C })); rim.scale.set(.62, 1.15, 1); rim.rotation.x = Math.PI / 2; boat.add(rim);
+      const bench = ol(new T.BoxGeometry(.55, .03, .12), '#c98b4e', 1.1); bench.position.set(0, -.08, -.25); boat.add(bench);
+      break;
+    }
+  }
+  return g;
+}
+function makePaddle() { // o remo do barquinho, na mão
+  const g = new T.Group();
+  const shaft = ol(new T.CylinderGeometry(.013, .013, .9, 6), '#c98b4e', 1.3); shaft.rotation.x = Math.PI / 2 - .3; shaft.position.set(0, -.02, .05); g.add(shaft);
+  const blade = ol(new T.BoxGeometry(.12, .02, .2), '#a0632f', 1.15); blade.position.set(0, -.15, .5); blade.rotation.x = -.3; g.add(blade);
+  return g;
+}
+// põe no boneco os achados que ele está usando
+function attachItems(r) {
+  if (!r.anchors) return;
+  r.items = {};
+  for (const [slot, id] of Object.entries(boneco.itens || {})) {
+    if (!id || !ITENS[id] || !achados.includes(id)) continue;
+    const it = makeItem(id), a = r.anchors[ITENS[id].ponto]; if (!a) continue;
+    a.add(it); r.items[slot] = it;
+    if (id === 'barco' && r.anchors.hand) { const pd = makePaddle(); r.anchors.hand.add(pd); r.items.remo = pd; }
+  }
+}
+function animItems(r) {
+  const b = r.items && r.items.montaria && r.items.montaria.userData.boat;
+  if (b) { b.rotation.z = Math.sin(time * 2.1) * .07; b.rotation.x = Math.sin(time * 1.6) * .04; b.position.y = .42 + Math.sin(time * 2.6) * .025; }
+}
+const BONECO_PADRAO = { itens: {}, modo: 'montado', desenho: null, traco: '#111111', pele: '#ffffff', cor: '#e63946', formato: 'redonda', rosto: 'neutro', oculos: false, topo: 'fios', acessorio: 'nenhum', pernas: 1, bracos: 1, tronco: 1, cabeca: 1, espessura: 1 };
+const boneco = { ...BONECO_PADRAO };
+try { Object.assign(boneco, JSON.parse(localStorage.getItem('foto-world-boneco') || '{}')); } catch { }
+boneco.itens = { ...(boneco.itens && typeof boneco.itens === 'object' ? boneco.itens : {}) }; // cópia própria
+const saveBoneco = () => { try { localStorage.setItem('foto-world-boneco', JSON.stringify(boneco)); } catch { } };
+// cabeça: formato -> [geometria, escala, escala do contorno, frente (z), topo (y)]
+const HEADS = {
+  redonda: () => [new T.SphereGeometry(.17, 18, 14), [1.04, 1.1, .95], [1.17, 1.22, 1.08], .156, .187],
+  oval: () => [new T.SphereGeometry(.17, 18, 14), [.88, 1.32, .9], [1.0, 1.45, 1.02], .148, .224],
+  quadrada: () => [new T.BoxGeometry(.3, .3, .27), [1, 1, 1], [1.13, 1.13, 1.14], .136, .15],
+  batata: () => {
+    const g = new T.SphereGeometry(.17, 18, 14), a = g.attributes.position, r = rng(42);
+    const bump = []; for (let i = 0; i < 6; i++) bump.push([new V3(r() - .5, r() - .5, r() - .5).normalize(), (r() - .3) * .045]);
+    for (let i = 0; i < a.count; i++) { const v = new V3().fromBufferAttribute(a, i), d = v.clone().normalize(); let k = 0; for (const [b, s] of bump) k += Math.max(0, d.dot(b)) ** 3 * s; v.addScaledVector(d, k); a.setXYZ(i, v.x, v.y, v.z); }
+    g.computeVertexNormals(); return [g, [1.15, .97, 1], [1.27, 1.08, 1.12], .168, .17];
+  },
+};
+const LIMB_GEO = new Map();
+function makePlayer(b = boneco) {
+  const ink = new T.MeshBasicMaterial({ color: b.traco }), fill = new T.MeshBasicMaterial({ color: b.pele }), acc = new T.MeshBasicMaterial({ color: b.cor });
+  const inkBack = new T.MeshBasicMaterial({ color: b.traco, side: T.BackSide }), white = new T.MeshBasicMaterial({ color: 0xffffff });
+  const k = b.espessura;
+  const limb = (len, r = .03) => { const g = new T.CylinderGeometry(r * k, r * .85 * k, len, 6); g.translate(0, -len / 2, 0); return new T.Mesh(g, ink); };
+  const outline = (geo, mat, sc, osc, pos) => { // forma colorida com contorno de traço (malha de trás, um pouco maior)
+    const g = new T.Group(), m = new T.Mesh(geo, mat), o = new T.Mesh(geo, inkBack);
+    m.scale.set(...sc); o.scale.set(...osc); g.add(m, o); if (pos) g.position.set(...pos); return g;
+  };
+  const LL = .31 * b.pernas, TL = .5 * b.tronco;
+  const root = new T.Group(), body = new T.Group(); root.add(body); root.rotation.order = 'YXZ';
+  const hip = new T.Group(); hip.position.y = LL * 2; body.add(hip);
+  const torso = limb(TL, .032); torso.rotation.z = Math.PI + .07; hip.add(torso);
+  const chest = new T.Group(); chest.position.set(-.07 * TL, TL, 0); hip.add(chest);
+  const legs = [-1, 1].map(s => {
+    const L = new T.Group(); L.position.x = s * .045; hip.add(L);
+    L.add(limb(LL)); const knee = new T.Group(); knee.position.y = -LL; L.add(knee); knee.add(limb(LL));
+    const foot = new T.Mesh(new T.CylinderGeometry(.026 * k, .026 * k, .11, 6), ink); foot.rotation.x = Math.PI / 2; foot.position.set(0, -LL, .045); knee.add(foot);
+    return { L, knee };
+  });
+  const arms = [-1, 1].map(s => {
+    const S = new T.Group(); S.position.set(s * .03, -.07, 0); chest.add(S);
+    const up = (s > 0 ? .21 : .25) * b.bracos; S.add(limb(up, .027));
+    const E = new T.Group(); E.position.y = -up; S.add(E); E.add(limb((s > 0 ? .2 : .23) * b.bracos, .025));
+    return { S, E, s };
+  });
+  const neck = limb(.09, .028); neck.rotation.z = Math.PI; chest.add(neck);
+  const head = new T.Group(); head.position.set(.025, .09 + .16 * b.cabeca, 0); chest.add(head);
+  const face = new T.Group(); face.scale.setScalar(b.cabeca); head.add(face);
+  const [hg, hs, hos, fz, ty] = (HEADS[b.formato] || HEADS.redonda)();
+  face.add(outline(hg, fill, hs, hos));
+  // rosto
+  const dotEye = (x, y, r) => { const e = new T.Mesh(new T.SphereGeometry(r, 8, 6), ink); e.position.set(x, y, fz); face.add(e); };
+  const line = (x, y, len, a, r = .011) => { const m = new T.Mesh(new T.CylinderGeometry(r, r, len, 5), ink); m.rotation.z = a; m.position.set(x, y, fz); face.add(m); };
+  const arc = (x, y, R, up, tube = .011) => { const m = new T.Mesh(new T.TorusGeometry(R, tube, 5, 14, Math.PI), ink); m.position.set(x, y, fz - .005); if (!up) m.rotation.z = Math.PI; face.add(m); };
+  const ring = (x, y, R, tube = .01) => { const m = new T.Mesh(new T.TorusGeometry(R, tube, 5, 16), ink); m.position.set(x, y, fz); face.add(m); };
+  switch (b.rosto) {
+    case 'feliz': dotEye(-.06, .035, .023); dotEye(.06, .035, .023); arc(0, -.04, .055, false); break;
+    case 'surpreso': dotEye(-.06, .04, .028); dotEye(.06, .04, .028); ring(0, -.075, .028); break;
+    case 'bravo': dotEye(-.058, .025, .022); dotEye(.058, .025, .022); line(-.06, .075, .07, -.45); line(.06, .075, .07, .45); arc(0, -.1, .04, true); break;
+    case 'sono': line(-.06, .03, .05, Math.PI / 2); line(.06, .03, .05, Math.PI / 2); ring(0, -.07, .016, .008); break;
+    case 'piscadinha': line(-.06, .035, .05, Math.PI / 2 + .2); dotEye(.06, .035, .024); arc(.01, -.045, .05, false); break;
+    default: dotEye(-.06, .03, .025); dotEye(.065, .02, .018); line(.02, -.075, .08, Math.PI / 2 + .25, .012);
+  }
+  if (b.oculos) { ring(-.06, .03, .045, .009); ring(.06, .03, .045, .009); line(0, .035, .03, Math.PI / 2, .008); }
+  // em cima da cabeça
+  const top = new T.Group(); top.position.y = ty; face.add(top);
+  switch (b.topo) {
+    case 'fios': [[-.04, .02, -.4], [.035, .02, .3]].forEach(([x, y, a]) => { const m = new T.Mesh(new T.CylinderGeometry(.012, .012, .11, 5), ink); m.position.set(x, y, 0); m.rotation.z = a; top.add(m); }); break;
+    case 'espetado': for (let i = 0; i < 7; i++) { const a = (i - 3) * .32, m = new T.Mesh(new T.ConeGeometry(.028, .12, 5), ink); m.position.set(Math.sin(a) * .07, .03 + Math.cos(a) * .02, (i % 2 - .5) * .05); m.rotation.z = -a; top.add(m); } break;
+    case 'cabeludo': {
+      const cap = outline(new T.SphereGeometry(.18, 16, 10, 0, Math.PI * 2, 0, Math.PI * .5), acc, [1.08, 1.1, 1.05], [1.15, 1.17, 1.12], [0, -ty + .005, -.01]); cap.rotation.x = -.45; top.add(cap);
+      const back = outline(new T.BoxGeometry(.3, .26, .05), acc, [1, 1, 1], [1.08, 1.06, 1.4], [0, -ty - .08, -.15]); top.add(back);
+      break;
+    }
+    case 'bone': {
+      top.add(outline(new T.SphereGeometry(.17, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), acc, [1.08, .75, 1.05], [1.15, .82, 1.12], [0, -.07, 0]));
+      top.add(outline(new T.CylinderGeometry(.13, .13, .02, 16), acc, [1, 1, 1.1], [1.08, 1.5, 1.18], [0, -.07, .15]));
+      break;
+    }
+    case 'cartola': {
+      top.add(outline(new T.CylinderGeometry(.2, .2, .025, 20), acc, [1, 1, 1], [1.06, 1.6, 1.06], [0, -.01, 0]));
+      top.add(outline(new T.CylinderGeometry(.12, .13, .26, 18), acc, [1, 1, 1], [1.08, 1.04, 1.08], [0, .12, 0]));
+      const band = new T.Mesh(new T.CylinderGeometry(.132, .134, .04, 18), ink); band.position.y = .03; top.add(band);
+      break;
+    }
+    case 'gorro': {
+      top.add(outline(new T.ConeGeometry(.16, .3, 16), acc, [1, 1, 1], [1.1, 1.05, 1.1], [0, .1, -.01]));
+      top.add(outline(new T.SphereGeometry(.045, 10, 8), white, [1, 1, 1], [1.25, 1.25, 1.25], [0, .27, -.01]));
+      break;
+    }
+    case 'coroa': {
+      const c = new T.Mesh(new T.CylinderGeometry(.13, .13, .07, 18, 1, true), acc); c.material.side = T.DoubleSide; c.position.y = .0; top.add(c);
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, m = new T.Mesh(new T.ConeGeometry(.03, .08, 4), acc); m.position.set(Math.sin(a) * .13, .07, Math.cos(a) * .13); top.add(m); }
+      const rim = new T.Mesh(new T.TorusGeometry(.13, .008, 4, 24), ink); rim.rotation.x = Math.PI / 2; rim.position.y = -.035; top.add(rim);
+      break;
+    }
+    case 'flor': {
+      const f = new T.Group(); f.position.set(.11, -.02, .06); f.rotation.set(-.3, .4, -.5); top.add(f);
+      f.add(outline(new T.SphereGeometry(.028, 10, 8), new T.MeshBasicMaterial({ color: '#ffd23f' }), [1, 1, 1], [1.3, 1.3, 1.3]));
+      for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; f.add(outline(new T.SphereGeometry(.03, 10, 8), acc, [1, 1, .5], [1.25, 1.25, .7], [Math.cos(a) * .05, Math.sin(a) * .05, -.01])); }
+      break;
+    }
+    case 'laco': {
+      const l = new T.Group(); l.position.set(.04, .04, -.02); l.rotation.z = .25; top.add(l);
+      for (const s of [-1, 1]) { const c = outline(new T.ConeGeometry(.05, .11, 4), acc, [1, 1, .5], [1.2, 1.12, .8], [s * .06, 0, 0]); c.rotation.z = s * Math.PI / 2; l.add(c); }
+      l.add(outline(new T.SphereGeometry(.025, 8, 6), acc, [1, 1, 1], [1.3, 1.3, 1.3]));
+      break;
+    }
+  }
+  // acessório
+  let cape = null, balloon = null;
+  switch (b.acessorio) {
+    case 'camera': {
+      const cam = new T.Group(); cam.position.set(.0, -.17, .075); chest.add(cam);
+      cam.add(outline(new T.BoxGeometry(.13, .085, .05), new T.MeshBasicMaterial({ color: '#3a3a3a' }), [1, 1, 1], [1.1, 1.14, 1.2]));
+      cam.add(outline(new T.CylinderGeometry(.03, .03, .04, 12), new T.MeshBasicMaterial({ color: '#9aa4ad' }), [1, 1, 1], [1.2, 1.1, 1.2], [0, 0, .04])).children.forEach(m => m.rotation.x = Math.PI / 2);
+      const fl = new T.Mesh(new T.BoxGeometry(.03, .015, .01), acc); fl.position.set(-.04, .05, 0); cam.add(fl);
+      for (const s of [-1, 1]) { const st = new T.Mesh(new T.CylinderGeometry(.006, .006, .2, 4), ink); st.position.set(s * .045, .09, -.03); st.rotation.set(.35, 0, s * .2); cam.add(st); }
+      break;
+    }
+    case 'cachecol': {
+      const sc = outline(new T.TorusGeometry(.055, .028, 8, 16), acc, [1, 1, 1], [1.08, 1.08, 1.25], [.0, .04, 0]); sc.rotation.x = Math.PI / 2; chest.add(sc);
+      const tail = outline(new T.BoxGeometry(.06, .2, .02), acc, [1, 1, 1], [1.15, 1.04, 1.5], [.04, -.07, .06]); tail.rotation.z = .15; chest.add(tail);
+      break;
+    }
+    case 'capa': {
+      cape = new T.Group(); cape.position.set(0, .0, -.04); chest.add(cape);
+      const len = TL + LL * .9, g = new T.PlaneGeometry(.36, len, 1, 4); g.translate(0, -len / 2, 0);
+      const m = new T.Mesh(g, acc); m.material.side = T.DoubleSide; cape.add(m);
+      const edges = new T.LineSegments(new T.EdgesGeometry(g), new T.LineBasicMaterial({ color: b.traco })); cape.add(edges);
+      break;
+    }
+    case 'mochila': chest.add(outline(new T.BoxGeometry(.2, .24, .1), acc, [1, 1, 1], [1.08, 1.07, 1.15], [0, -.17, -.09])); break;
+    case 'gravata': {
+      const t = outline(new T.ConeGeometry(.04, .2, 4), acc, [1, 1, .35], [1.2, 1.06, .6], [.0, -.14, .035]); t.rotation.z = Math.PI; chest.add(t);
+      chest.add(outline(new T.SphereGeometry(.025, 8, 6), acc, [1, .8, .6], [1.3, 1.1, .9], [0, -.03, .035]));
+      break;
+    }
+    case 'balao': {
+      balloon = new T.Group(); balloon.position.set(.32, LL * 2 + TL + .75, -.05); body.add(balloon);
+      balloon.add(outline(new T.SphereGeometry(.15, 16, 12), acc, [1, 1.18, 1], [1.08, 1.26, 1.08]));
+      const str = new T.Mesh(new T.CylinderGeometry(.005, .005, TL + .9, 4), ink); str.position.set(-.06, -(TL + .9) / 2 - .17, 0); str.rotation.z = .1; balloon.add(str);
+      break;
+    }
+  }
+  const shadow = new T.Mesh(new T.CircleGeometry(.32, 20), new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: .1, depthWrite: false }));
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = .012;
+  actorScene.add(root); actorScene.add(shadow);
+  const extra = { cartola: .3, gorro: .36, coroa: .1, espetado: .08, bone: .03, cabeludo: .02, laco: .05 }[b.topo] || 0;
+  const height = Math.max(LL * 2 + TL + .09 + (.34 + extra) * b.cabeca, b.acessorio === 'balao' ? LL * 2 + TL + .95 : 0);
+  const handA = new T.Group(); handA.position.y = -.2 * b.bracos; arms[1].E.add(handA);
+  const backA = new T.Group(); backA.position.set(0, -.12, -.04); chest.add(backA);
+  const hipA = new T.Group(); hipA.position.set(0, -.02, -.04); hip.add(hipA);
+  const groundA = new T.Group(); root.add(groundA);
+  return { root, body, hip, torso, legs, arms, head, shadow, cape, balloon, height, anchors: { headTop: top, hand: handA, back: backA, hipBack: hipA, ground: groundA } };
+}
+/* boneco desenhado: o desenho é separado em peças pelo molde e cada peça vira
+   um recorte de papel preso numa junta; o recorte fica sempre de frente pra câmera */
+const DK = .0019, DGY = 880; // 1 px do molde = 1,9 mm; o chão fica em y = 880
+const JOINTS = { hip: [300, 520], neck: [300, 240], sL: [250, 280], eL: [205, 400], hL: [185, 520], sR: [350, 280], eR: [395, 400], hR: [415, 520], lL: [272, 530], kL: [262, 700], fL: [256, 868], lR: [328, 530], kR: [338, 700], fR: [344, 868] };
+const BONES = { torso: ['neck', 'hip'], upL: ['sL', 'eL'], loL: ['eL', 'hL'], upR: ['sR', 'eR'], loR: ['eR', 'hR'], thL: ['lL', 'kL'], shL: ['kL', 'fL'], thR: ['lR', 'kR'], shR: ['kR', 'fR'] };
+const HEAD_C = [300, 150];
+/* ----- esqueleto do desenho: acha cabeça, braços e pernas sozinho -----
+   1) o desenho vira uma silhueta numa grade (formas fechadas são preenchidas)
+   2) a silhueta é afinada até virar uma linha de 1 célula (Zhang-Suen)
+   3) nessa linha: as pontas mais baixas são os pés; o ponto mais alto do
+      caminho entre os pés é o quadril; as pontas mais pros lados acima do
+      quadril são as mãos (o ombro é onde o braço encontra o corpo); a cabeça
+      é o que fica acima do pescoço (a parte mais fina entre cabeça e ombros)
+   4) cada ponto do desenho vai pra peça do esqueleto mais perto dele */
+const AG = 4, AW = 600 / AG, AH = 900 / AG; // grade de análise: 1 célula = 4 px da folha
+const LBL = [null, 'head', 'torso', 'upL', 'loL', 'upR', 'loR', 'thL', 'shL', 'thR', 'shR'];
+const N8 = [-AW - 1, -AW, -AW + 1, -1, 1, AW - 1, AW, AW + 1];
+function thin(M) {
+  const I = M.slice(), del = []; let changed = true;
+  while (changed) {
+    changed = false;
+    for (let pass = 0; pass < 2; pass++) {
+      del.length = 0;
+      for (let y = 1; y < AH - 1; y++) for (let x = 1; x < AW - 1; x++) {
+        const i = y * AW + x; if (!I[i]) continue;
+        const p2 = I[i - AW], p3 = I[i - AW + 1], p4 = I[i + 1], p5 = I[i + AW + 1], p6 = I[i + AW], p7 = I[i + AW - 1], p8 = I[i - 1], p9 = I[i - AW - 1];
+        const B = p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9; if (B < 2 || B > 6) continue;
+        const A = (!p2 && p3 ? 1 : 0) + (!p3 && p4 ? 1 : 0) + (!p4 && p5 ? 1 : 0) + (!p5 && p6 ? 1 : 0) + (!p6 && p7 ? 1 : 0) + (!p7 && p8 ? 1 : 0) + (!p8 && p9 ? 1 : 0) + (!p9 && p2 ? 1 : 0);
+        if (A !== 1) continue;
+        if (pass === 0 ? (p2 * p4 * p6 === 0 && p4 * p6 * p8 === 0) : (p2 * p4 * p8 === 0 && p2 * p6 * p8 === 0)) del.push(i);
+      }
+      if (del.length) { changed = true; for (const i of del) I[i] = 0; }
+    }
+  }
+  return I;
+}
+function analyze(strokes) {
+  if (!strokes || !strokes.length) return null;
+  const N = AW * AH, c = document.createElement('canvas'); c.width = AW; c.height = AH;
+  const g = c.getContext('2d');
+  for (const s of strokes) drawStroke(g, { ...s, c: '#000', w: Math.max(s.w, 12) }, 0, 0, 1 / AG);
+  const px = g.getImageData(0, 0, AW, AH).data, M = new Uint8Array(N);
+  for (let i = 0; i < N; i++) M[i] = px[i * 4 + 3] > 50 ? 1 : 0;
+  // preenche o que está fechado (fora = alcançável a partir da borda)
+  const out = new Uint8Array(N), st = [];
+  for (let x = 0; x < AW; x++) st.push(x, (AH - 1) * AW + x); for (let y = 0; y < AH; y++) st.push(y * AW, y * AW + AW - 1);
+  while (st.length) { const i = st.pop(); if (out[i] || M[i]) continue; out[i] = 1; const x = i % AW; if (x > 0) st.push(i - 1); if (x < AW - 1) st.push(i + 1); if (i >= AW) st.push(i - AW); if (i < N - AW) st.push(i + AW); }
+  for (let i = 0; i < N; i++) if (!out[i]) M[i] = 1;
+  // maior pedaço (o corpo); pedaços soltos (um chapéu flutuando) entram depois, pela peça mais perto
+  const comp = new Int32Array(N).fill(-1); let best = -1, bestN = 0;
+  for (let i = 0; i < N; i++) if (M[i] && comp[i] < 0) {
+    const id = i, q = [i]; comp[i] = id; let n = 0;
+    while (q.length) { const j = q.pop(); n++; for (const o of N8) { const k = j + o; if (k >= 0 && k < N && M[k] && comp[k] < 0 && Math.abs((k % AW) - (j % AW)) <= 1) { comp[k] = id; q.push(k); } } }
+    if (n > bestN) { bestN = n; best = id; }
+  }
+  if (best < 0) return null;
+  const B = new Uint8Array(N); let y0 = AH, y1 = 0, sx = 0;
+  for (let i = 0; i < N; i++) if (comp[i] === best) { B[i] = 1; const y = (i / AW) | 0; if (y < y0) y0 = y; if (y > y1) y1 = y; sx += i % AW; }
+  const Hc = Math.max(4, y1 - y0), cxB = sx / bestN;
+  const S = thin(B);
+  const D = new Uint16Array(N); // distância (em células) até fora da silhueta
+  for (let i = 0; i < N; i++) D[i] = B[i] ? 999 : 0;
+  for (let y = 0; y < AH; y++) for (let x = 0; x < AW; x++) { const i = y * AW + x; if (!D[i]) continue; let m = 999; if (x > 0) m = Math.min(m, D[i - 1], y > 0 ? D[i - AW - 1] : 0); else m = 0; if (y > 0) m = Math.min(m, D[i - AW], x < AW - 1 ? D[i - AW + 1] : 0); else m = 0; D[i] = Math.min(D[i], m + 1); }
+  for (let y = AH - 1; y >= 0; y--) for (let x = AW - 1; x >= 0; x--) { const i = y * AW + x; if (!D[i]) continue; let m = 999; if (x < AW - 1) m = Math.min(m, D[i + 1], y < AH - 1 ? D[i + AW + 1] : 0); else m = 0; if (y < AH - 1) m = Math.min(m, D[i + AW], x > 0 ? D[i + AW - 1] : 0); else m = 0; D[i] = Math.min(D[i], m + 1); }
+  // número de cruzamentos em volta do ponto: 1 = ponta, 2 = meio de linha, 3+ = bifurcação
+  // (contar só vizinhos confunde os degraus da linha afinada com bifurcações)
+  const RING = [-AW, -AW + 1, 1, AW + 1, AW, AW - 1, -1, -AW - 1];
+  const cn = i => { const x = i % AW; if (x === 0 || x === AW - 1 || i < AW || i >= N - AW) return 0; let c = 0; for (let k = 0; k < 8; k++) if (!S[i + RING[k]] && S[i + RING[(k + 1) % 8]]) c++; return c; };
+  const ends = () => { const e = []; for (let i = 0; i < N; i++) if (S[i] && cn(i) === 1) e.push(i); return e; };
+  const X = i => i % AW, Y = i => (i / AW) | 0;
+  const bfs = src => { const par = new Int32Array(N).fill(-2); par[src] = -1; const q = [src]; for (let h2 = 0; h2 < q.length; h2++) { const j = q[h2]; for (const o of N8) { const k = j + o; if (k >= 0 && k < N && S[k] && par[k] === -2 && Math.abs(X(k) - X(j)) <= 1) { par[k] = j; q.push(k); } } } return par; };
+  const pathTo = (par, t) => { const pth = []; if (par[t] === -2) return pth; for (let k = t; k !== -1; k = par[k]) pth.push(k); return pth; };
+  const E = ends(), lab = new Uint8Array(N), J = {};
+  // pés: as duas pontas mais baixas, separadas
+  const low = E.filter(i => Y(i) > y0 + Hc * .62).sort((a, b) => Y(b) - Y(a));
+  let feet = null;
+  for (let i = 0; i < low.length && !feet; i++) for (let j = i + 1; j < low.length; j++) if (Math.abs(X(low[i]) - X(low[j])) > Hc * .06) { feet = [low[i], low[j]].sort((a, b) => X(a) - X(b)); break; }
+  let hip = null, legs = [];
+  if (feet) {
+    const leg = pathTo(bfs(feet[0]), feet[1]); // do pé direito até o esquerdo pelo esqueleto
+    if (leg.length) {
+      let hi = 0; for (let k = 1; k < leg.length; k++) if (Y(leg[k]) < Y(leg[hi])) hi = k;
+      if (Y(feet[0]) - Y(leg[hi]) > Hc * .12) {
+        hip = leg[hi];
+        legs = [leg.slice(hi), leg.slice(0, hi + 1).reverse()]; // cada uma do quadril até o pé (esquerda, direita)
+        if (X(legs[0][legs[0].length - 1]) > X(legs[1][legs[1].length - 1])) legs.reverse();
+      }
+    }
+  }
+  let hipPivot = null;
+  if (legs.length === 2) {
+    const rowPt = (leg, y) => { let b2 = leg[0]; for (const k of leg) if (Math.abs(Y(k) - y) < Math.abs(Y(b2) - y)) b2 = k; return b2; };
+    const yEnd = Math.min(Y(legs[0][legs[0].length - 1]), Y(legs[1][legs[1].length - 1]));
+    let crotch = -1;
+    for (let y = Y(hip); y <= yEnd && crotch < 0; y++) {
+      const xa = X(rowPt(legs[0], y)), xb = X(rowPt(legs[1], y));
+      for (let x = Math.min(xa, xb) + 1; x < Math.max(xa, xb); x++) if (!B[y * AW + x]) { crotch = y; break; }
+    }
+    if (crotch < 0 || yEnd - crotch < Hc * .15) { legs = []; feet = null; }
+    else {
+      legs = legs.map(l => l.filter(k => Y(k) >= crotch - 1));
+      hipPivot = [(X(legs[0][0]) + X(legs[1][0])) / 2, crotch];
+    }
+  }
+  if (!legs.length) hip = null;
+  if (!hip) { // sem duas pernas: o corpo gira pela base
+    let bi = -1, bd = 1e9; for (let i = 0; i < N; i++) if (S[i]) { const d = (y1 - Y(i)) * 2 + Math.abs(X(i) - cxB); if (d < bd) { bd = d; bi = i; } }
+    hip = bi;
+  }
+  const hipPar = bfs(hip);
+  // mãos: pontas acima do quadril, as mais pro lado de cada lado
+  const feetSet = new Set(feet || []), hx = X(hip);
+  const topEnd = E.filter(i => !feetSet.has(i)).sort((a, b) => Y(a) - Y(b))[0];
+  const handMaxY = feet ? Math.min(...feet.map(Y)) - Hc * .18 : y0 + Hc * .7; // mão pode estar na altura do quadril, só não lá embaixo
+  const cand = E.filter(i => !feetSet.has(i) && Y(i) < handMaxY && hipPar[i] !== -2 && !(i === topEnd && Math.abs(X(i) - hx) < Hc * .15));
+  const armSide = s => { let bi = null, bd = Math.max(4, Hc * .045); for (const i of cand) { const d = (X(i) - hx) * s; if (d > bd) { bd = d; bi = i; } } return bi; };
+  const hands = [armSide(-1), armSide(1)];
+  // coluna: do quadril até a ponta de cima (cabeça); o braço termina onde encosta nela
+  const spineNear = new Uint8Array(N);
+  if (topEnd != null && !hands.includes(topEnd)) for (const k of pathTo(hipPar, topEnd)) for (const o of [0, ...N8]) { const q2 = k + o; if (q2 >= 0 && q2 < N) spineNear[q2] = 1; }
+  const arms = hands.map(hd => {
+    if (hd == null) return null;
+    const pth = pathTo(hipPar, hd); // da mão até o quadril
+    const th = pth.slice(0, Math.max(2, Math.round(pth.length * .4))).map(k => D[k]).sort((a, b) => a - b), armT = th[th.length >> 1] || 1;
+    let sh = -1; for (let k = 2; k < pth.length - 1; k++) if (spineNear[pth[k]] || cn(pth[k]) >= 3 || D[pth[k]] > Math.max(armT * 1.8, armT + 2)) { sh = k; break; }
+    if (sh < 0) sh = Math.round(pth.length * .55);
+    return pth.slice(0, sh + 1); // da mão até o ombro
+  });
+  const armSet = new Set(); arms.forEach(a => a && a.forEach(k => armSet.add(k)));
+  // cabeça: ponta mais alta que não é mão; pescoço = linha mais fina entre ela e os ombros
+  const headEnd = E.filter(i => !armSet.has(i) && !feetSet.has(i)).sort((a, b) => Y(a) - Y(b))[0];
+  let topS = headEnd; if (topS == null) for (let i = 0; i < N && topS == null; i++) if (S[i] && !armSet.has(i)) topS = i;
+  const shY = Math.min(...arms.filter(Boolean).map(a => Y(a[a.length - 1])), Y(hip) - Hc * .1);
+  const width = y => { let a2 = -1, b2 = -1; for (let x = 0; x < AW; x++) if (B[y * AW + x]) { if (a2 < 0) a2 = x; b2 = x; } return a2 < 0 ? 0 : b2 - a2 + 1; };
+  let neckY = -1, nw = 1e9, headW = 0;
+  for (let y = y0; y < y0 + Hc * .2; y++) headW = Math.max(headW, width(y));
+  for (let y = Math.round(y0 + Hc * .1); y <= Math.min(shY, y0 + Hc * .55); y++) { const w = width(y); if (w > 0 && w < nw) { nw = w; neckY = y; } }
+  let above = 0; for (let y = y0; y < neckY; y++) above = Math.max(above, width(y));
+  const hasNeck = !(neckY < 0 || nw > Math.min(headW, above) * .7 || neckY - y0 < Hc * .08);
+  if (!hasNeck) neckY = Math.round(Math.min(y0 + Hc * .28, shY - 1));
+  const spine = topS != null ? pathTo(hipPar, topS) : [hip];
+  let neck = spine[0]; for (const k of spine) if (Math.abs(Y(k) - neckY) < Math.abs(Y(neck) - neckY)) neck = k;
+  // rótulos no esqueleto
+  for (let i = 0; i < N; i++) if (S[i]) lab[i] = hasNeck && Y(i) < neckY && !armSet.has(i) ? 1 : 2;
+  const sideIdx = [0, 1];
+  sideIdx.forEach(sd => { const a = arms[sd]; if (!a) return; const m = Math.floor(a.length / 2); a.forEach((k, j) => { lab[k] = j < m ? (sd ? 6 : 4) : (sd ? 5 : 3); }); J[sd ? 'hR' : 'hL'] = a[0]; J[sd ? 'eR' : 'eL'] = a[m]; J[sd ? 'sR' : 'sL'] = a[a.length - 1]; });
+  legs.forEach((l, sd) => { const m = Math.floor(l.length / 2); l.forEach((k, j) => { if (j > 0) lab[k] = j < m ? (sd ? 9 : 7) : (sd ? 10 : 8); }); J[sd ? 'kR' : 'kL'] = l[m]; J[sd ? 'fR' : 'fL'] = l[l.length - 1]; });
+  J.hip = hip; J.neck = neck;
+  // cada célula da folha ganha a peça do esqueleto mais perto
+  const grid = new Uint8Array(N), q = []; for (let i = 0; i < N; i++) if (lab[i]) { grid[i] = lab[i]; q.push(i); }
+  for (let h2 = 0; h2 < q.length; h2++) { const j = q[h2]; for (const o of N8) { const k = j + o; if (k >= 0 && k < N && !grid[k] && Math.abs(X(k) - X(j)) <= 1) { grid[k] = grid[j]; q.push(k); } } }
+  const toPx = i => [X(i) * AG + AG / 2, Y(i) * AG + AG / 2], Jp = {};
+  for (const [k, v] of Object.entries(J)) Jp[k] = toPx(v);
+  if (hipPivot) Jp.hip = [hipPivot[0] * AG + AG / 2, hipPivot[1] * AG];
+  let top = 1e9, ground = -1e9; for (const s of strokes) for (let i = 1; i < s.p.length; i += 2) { top = Math.min(top, s.p[i] - s.w / 2); ground = Math.max(ground, s.p[i] + s.w / 2); }
+  if (feet) ground = Math.max(...feet.map(f => Y(f) * AG + AG)) + 2;
+  return {
+    J: Jp, top, ground, skel: S, lab, hasNeck, nArms: arms.filter(Boolean).length, nLegs: legs.length,
+    boneOf: (x, y) => { const gx = Math.max(0, Math.min(AW - 1, Math.floor(x / AG))), gy = Math.max(0, Math.min(AH - 1, Math.floor(y / AG))); return LBL[grid[gy * AW + gx]] || 'torso'; },
+  };
+}
+// divide os traços nas peças (um traço que passa pelo cotovelo vira dois pedaços)
+function splitStrokes(strokes, boneOf) {
+  const parts = {};
+  for (const s of strokes) {
+    const n = s.p.length / 2, labs = [];
+    for (let i = 0; i < s.p.length; i += 2) labs.push(boneOf(s.p[i], s.p[i + 1]));
+    const count = {}; for (const l of labs) count[l] = (count[l] || 0) + 1;
+    const major = Object.keys(count).sort((a, b) => count[b] - count[a])[0];
+    let len = 0; for (let i = 2; i < s.p.length; i += 2) len += Math.hypot(s.p[i] - s.p[i - 2], s.p[i + 1] - s.p[i - 1]);
+    const closed = n > 8 && len > 90 && Math.hypot(s.p[0] - s.p[s.p.length - 2], s.p[1] - s.p[s.p.length - 1]) < Math.max(30, len * .12);
+    if (closed) labs.fill(major); // contorno fechado (corpo, cabeça, vestido): uma peça só
+    else { // trechos curtos no meio do traço ficam com a peça vizinha
+      const minRun = Math.max(3, n * .12);
+      for (let pass = 0; pass < 2; pass++) for (let i = 0; i < n;) { let j = i; while (j < n && labs[j] === labs[i]) j++; if (j - i < minRun && (i > 0 || j < n)) { const fill = i > 0 ? labs[i - 1] : labs[j]; for (let k = i; k < j; k++) labs[k] = fill; } i = j; }
+    }
+    // cada pedaço avança um ponto sobre o vizinho: a emenda não abre quando a junta dobra
+    for (let a = 0; a < n;) {
+      let b = a; while (b < n && labs[b] === labs[a]) b++;
+      const i0 = Math.max(0, a - 1), i1 = Math.min(n, b + 1);
+      (parts[labs[a]] = parts[labs[a]] || []).push({ c: s.c, w: s.w, p: s.p.slice(i0 * 2, i1 * 2) });
+      a = b;
+    }
+  }
+  return parts;
+}
+function drawStroke(g, s, ox = 0, oy = 0, k = 1) {
+  g.strokeStyle = g.fillStyle = s.c; g.lineWidth = s.w * k; g.lineCap = g.lineJoin = 'round';
+  if (s.p.length <= 2) { g.beginPath(); g.arc((s.p[0] - ox) * k, (s.p[1] - oy) * k, s.w * k / 2, 0, 7); g.fill(); return; }
+  g.beginPath(); g.moveTo((s.p[0] - ox) * k, (s.p[1] - oy) * k);
+  for (let i = 2; i < s.p.length - 2; i += 2) { const mx = (s.p[i] + s.p[i + 2]) / 2, my = (s.p[i + 1] + s.p[i + 3]) / 2; g.quadraticCurveTo((s.p[i] - ox) * k, (s.p[i + 1] - oy) * k, (mx - ox) * k, (my - oy) * k); }
+  g.lineTo((s.p[s.p.length - 2] - ox) * k, (s.p[s.p.length - 1] - oy) * k); g.stroke();
+}
+function makePaperPlayer(strokes) {
+  const A = analyze(strokes);
+  if (!A) return makePlayer(boneco);
+  const J = A.J, GY = A.ground, K = Math.min(.004, Math.max(.0012, 1.5 / Math.max(60, GY - A.top))); // ~1,5 m de altura
+  const parts = splitStrokes(strokes, A.boneOf), Z = { thL: 0, shL: 0, thR: 0, shR: 0, torso: .004, upL: .008, loL: .008, upR: .008, loR: .008, head: .012 };
+  const plane = (bone, pivot) => { // recorte da peça, posicionado em relação à junta onde ela gira
+    const ps = parts[bone]; if (!ps) return null;
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const s of ps) for (let i = 0; i < s.p.length; i += 2) { const r = s.w / 2 + 2; x0 = Math.min(x0, s.p[i] - r); y0 = Math.min(y0, s.p[i + 1] - r); x1 = Math.max(x1, s.p[i] + r); y1 = Math.max(y1, s.p[i + 1] + r); }
+    const k = 1.5, c = document.createElement('canvas'); c.width = Math.max(2, Math.ceil((x1 - x0) * k)); c.height = Math.max(2, Math.ceil((y1 - y0) * k));
+    const g = c.getContext('2d'); for (const s of ps) drawStroke(g, s, x0, y0, k);
+    const m = new T.Mesh(new T.PlaneGeometry((x1 - x0) * K, (y1 - y0) * K), new T.MeshBasicMaterial({ map: canvasTex(c), alphaTest: .4, side: T.DoubleSide }));
+    m.position.set(((x0 + x1) / 2 - pivot[0]) * K, (pivot[1] - (y0 + y1) / 2) * K, Z[bone]);
+    return m;
+  };
+  const at = (pa, pb) => new V3((pa[0] - pb[0]) * K, (pb[1] - pa[1]) * K, 0); // junta pa em relação à pb
+  const root = new T.Group(), flip = new T.Group(), body = new T.Group(); root.add(flip); flip.add(body);
+  const hip = new T.Group(); hip.position.y = (GY - J.hip[1]) * K; body.add(hip);
+  const torso = new T.Group(); hip.add(torso); const tp = plane('torso', J.hip); if (tp) torso.add(tp);
+  const chest = new T.Group(); chest.position.copy(at(J.neck, J.hip)); torso.add(chest);
+  const head = new T.Group(); chest.add(head); const hp = plane('head', J.neck); if (hp) head.add(hp);
+  const arms = [['sL', 'eL', 'upL', 'loL', -1], ['sR', 'eR', 'upR', 'loR', 1]].filter(([sj]) => J[sj]).map(([sj, ej, up, lo, s]) => {
+    const S = new T.Group(); S.position.copy(at(J[sj], J.neck)); chest.add(S); const a = plane(up, J[sj]); if (a) S.add(a);
+    const E = new T.Group(); E.position.copy(at(J[ej], J[sj])); S.add(E); const b2 = plane(lo, J[ej]); if (b2) E.add(b2);
+    const rest = Math.atan2(J[sj.replace('s', 'h')][0] - J[sj][0], J[sj.replace('s', 'h')][1] - J[sj][1]); // 0 = pendurado
+    return { S, E, s, rest };
+  });
+  const legs = [['kL', 'thL', 'shL', -1], ['kR', 'thR', 'shR', 1]].filter(([kj]) => J[kj]).map(([kj, th, sh, s]) => {
+    const L = new T.Group(); hip.add(L); const a = plane(th, J.hip); if (a) L.add(a);
+    const knee = new T.Group(); knee.position.copy(at(J[kj], J.hip)); L.add(knee); const b2 = plane(sh, J[kj]); if (b2) knee.add(b2);
+    return { L, knee, s };
+  });
+  const shadow = new T.Mesh(new T.CircleGeometry(.32, 20), new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: .1, depthWrite: false }));
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = .012;
+  actorScene.add(root); actorScene.add(shadow);
+  const headTop = new T.Group(); head.add(headTop);
+  if (hp) headTop.position.set(hp.position.x, hp.position.y + hp.geometry.parameters.height / 2 - .03, .02);
+  else headTop.position.set(0, .15, 0);
+  const handA = new T.Group(), rArm = arms.find(a => a.s > 0);
+  if (rArm) { handA.position.copy(at(J.hR, J.eR)); rArm.E.add(handA); } else { handA.position.set(.2, -.3, .02); chest.add(handA); }
+  const backA = new T.Group(); backA.position.set(0, -.12, -.02); chest.add(backA);
+  const hipA = new T.Group(); hipA.position.set(0, 0, -.02); hip.add(hipA);
+  const groundA = new T.Group(); body.add(groundA);
+  const anchors = { headTop, hand: handA, back: backA, hipBack: hipA, ground: groundA };
+  return { anchors, paper: true, root, flip, body, hip, torso, head, arms, legs, shadow, height: Math.max(.6, (GY - A.top) * K), side: 1, noLegs: !legs.length };
+}
+function animatePaper(r, m, air, ph) {
+  r.root.position.copy(P.pos);
+  r.root.rotation.y = Math.atan2(camera.position.x - P.pos.x, camera.position.z - P.pos.z); // sempre de frente pra câmera
+  // vira o desenho pro lado em que ele está andando (na tela)
+  const rx = Math.cos(r.root.rotation.y), rz = -Math.sin(r.root.rotation.y), lat = vel.x * rx + vel.z * rz;
+  if (lat > .8) r.side = 1; else if (lat < -.8) r.side = -1;
+  r.flip.scale.x += (r.side - r.flip.scale.x) * .25;
+  r.shadow.position.set(P.pos.x, P.gy + .015, P.pos.z); r.shadow.visible = !dive; const sc = Math.max(.4, 1 - (P.pos.y - P.gy) / 2); r.shadow.scale.set(sc, sc, sc);
+  r.body.position.y = air ? 0 : Math.abs(Math.sin(ph)) * (r.noLegs ? .12 : .05) * m + Math.sin(time * 2.2) * .006 * (1 - m);
+  r.body.rotation.z = air ? 0 : Math.sin(ph) * (r.noLegs ? .14 : .06) * m; // gingado de boneco de papel
+  r.legs.forEach(({ L, knee, s }, i) => {
+    if (air) { L.rotation.z = s * .22; knee.rotation.z = -s * .22; return; }
+    const lift = Math.max(0, Math.sin(ph + (s > 0 ? Math.PI : 0)));
+    L.rotation.z = s * lift * .28 * m; knee.rotation.z = -s * lift * .6 * m;
+  });
+  r.arms.forEach(({ S, E, s, rest }) => {
+    const i = s > 0 ? 1 : 0;
+    if (air) { let d = s * (Math.PI - .55) - rest; d = Math.atan2(Math.sin(d), Math.cos(d)); S.rotation.z = d; E.rotation.z = s * .2; return; }
+    S.rotation.z = s * (.08 + (Math.sin(ph + i * Math.PI) * .5 + .5) * .5 * m) + Math.sin(time * 1.7 + i) * .03 * (1 - m);
+    E.rotation.z = s * .25 * m;
+  });
+}
+function setRig() {
+  const old = P.rig;
+  P.rig = boneco.modo === 'desenho' && boneco.desenho && boneco.desenho.length ? makePaperPlayer(boneco.desenho) : makePlayer(boneco);
+  attachItems(P.rig);
+  if (old) {
+    actorScene.remove(old.root); actorScene.remove(old.shadow);
+    old.root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
+    old.shadow.geometry.dispose(); old.shadow.material.dispose();
+  }
+}
+const P = { pos: new V3(-1.2 * C, 0, 0), heading: -Math.PI / 2, v: 0, vy: 0, phase: 0, rig: null, gy: 0 };
+
+/* ---------- controles ---------- */
+const K = {}, pressed = {}, joy = { x: 0, y: 0 };
+const KEYMAP = { ArrowUp: 'fwd', KeyW: 'fwd', ArrowDown: 'back', KeyS: 'back', ArrowLeft: 'camL', KeyA: 'left', ArrowRight: 'camR', KeyD: 'right', Space: 'jump', KeyE: 'act', Enter: 'act', ShiftLeft: 'run', ShiftRight: 'run' };
+addEventListener('keydown', e => {
+  if (!desenhoEl.hidden) { if (e.key === 'Escape') openDesenho(false); else if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); dStrokes.pop(); redrawSheet(); } return; }
+  if (!bonecoEl.hidden) { if (e.key === 'Escape') openBoneco(false); return; }
+  if (!viewer.hidden) { if (['Escape', 'KeyE', 'Enter', 'Space', 'ArrowDown', 'KeyS'].includes(e.code)) { e.preventDefault(); closeViewer(); } return; }
+  const k = KEYMAP[e.code]; if (!k) return;
+  e.preventDefault(); if (!K[k] && !e.repeat) pressed[k] = true; K[k] = true;
+});
+addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) K[k] = false; });
+addEventListener('blur', () => { for (const k in K) K[k] = false; });
+
+document.querySelectorAll('#btns button').forEach(b => {
+  const k = b.dataset.k;
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault(); if (!viewer.hidden) { closeViewer(); return; }
+    if (k === 'act' && (aimed || near)) { openViewer(aimed || near); return; }
+    pressed[k] = true; K[k] = true; b.classList.add('on');
+  });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => b.addEventListener(t, () => { K[k] = false; b.classList.remove('on'); }));
+  b.addEventListener('contextmenu', e => e.preventDefault());
+});
+{
+  const el = $('joy'), knob = $('knob'); let id = null;
+  const move = e => {
+    const r = el.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    const d = Math.hypot(dx, dy), m = Math.min(d, 46) / (d || 1);
+    knob.style.transform = `translate(${dx * m}px,${dy * m}px)`; joy.x = dx * m / 46; joy.y = -dy * m / 46;
+  };
+  el.addEventListener('pointerdown', e => { id = e.pointerId; el.setPointerCapture(id); move(e); });
+  el.addEventListener('pointermove', e => { if (e.pointerId === id) move(e); });
+  const end = e => { if (e.pointerId !== id) return; id = null; joy.x = joy.y = 0; knob.style.transform = ''; };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+}
+
+/* câmera: mouse preso na tela (pointer lock); se o navegador não deixar, arrasta */
+const cam = { yaw: -Math.PI / 2, pitch: .28, ty: -Math.PI / 2, tp: .28, dist: innerWidth < innerHeight ? 4.6 : 3.8, cur: 3.8, last: -1e9 };
+const prefs = { sens: 1, inv: false, dist: cam.dist };
+try { Object.assign(prefs, JSON.parse(localStorage.getItem('foto-world-cam') || '{}')); } catch { }
+cam.dist = prefs.dist;
+const savePrefs = () => { try { localStorage.setItem('foto-world-cam', JSON.stringify(prefs)); } catch { } };
+let locked = false, lockFailed = false, drag = null, aimed = null;
+const cvs = renderer.domElement, ray = new T.Raycaster(), cross = $('cross'), lockHint = $('lockhint');
+function look(dx, dy) {
+  const k = .0021 * prefs.sens;
+  cam.ty -= dx * k; cam.tp = Math.max(-.35, Math.min(.85, cam.tp + dy * k * (prefs.inv ? -1 : 1)));
+  cam.last = performance.now();
+}
+function lockUi() {
+  if (locked) $('camPanel').hidden = true;
+  cross.hidden = !locked || !viewer.hidden || !bonecoEl.hidden;
+  lockHint.hidden = TOUCH || locked || !viewer.hidden || !bonecoEl.hidden;
+  lockHint.textContent = lockFailed ? 'arraste o mouse pra girar a câmera' : 'clique na tela pra controlar a câmera com o mouse';
+}
+function requestLock() {
+  if (TOUCH || lockFailed || locked || !cvs.requestPointerLock) { if (!cvs.requestPointerLock) { lockFailed = true; lockUi(); } return; }
+  try { const r = cvs.requestPointerLock(); if (r && r.catch) r.catch(() => { lockFailed = true; lockUi(); }); }
+  catch { lockFailed = true; lockUi(); }
+}
+document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cvs; lockUi(); });
+document.addEventListener('pointerlockerror', () => { lockFailed = true; lockUi(); });
+// ignora saltos absurdos (bug conhecido de alguns navegadores com o mouse preso)
+document.addEventListener('mousemove', e => { if (locked && Math.abs(e.movementX) < 250 && Math.abs(e.movementY) < 250) look(e.movementX, e.movementY); });
+
+function frameAt(x, y) {
+  if (cur || dive) return null;
+  ray.setFromCamera(new T.Vector2(x / innerWidth * 2 - 1, -y / innerHeight * 2 + 1), camera); ray.far = 12;
+  const hit = ray.intersectObjects([wallMesh, ...pickables], false)[0];
+  return hit && hit.object.userData.frame || null;
+}
+cvs.addEventListener('pointerdown', e => {
+  if (locked) { if (e.button === 0 && aimed) openViewer(aimed); return; }
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() };
+  cvs.setPointerCapture(e.pointerId);
+});
+cvs.addEventListener('pointermove', e => {
+  if (locked || !drag || e.pointerId !== drag.id) return;
+  const k = e.pointerType === 'touch' ? 1.5 : 1.2;
+  look((e.clientX - drag.x) * k, (e.clientY - drag.y) * k);
+  drag.x = e.clientX; drag.y = e.clientY;
+});
+cvs.addEventListener('pointerup', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const click = Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 8 && performance.now() - drag.t < 500;
+  drag = null;
+  if (!click || !viewer.hidden || !bonecoEl.hidden) return;
+  const f = frameAt(e.clientX, e.clientY);
+  if (f) openViewer(f); else requestLock();
+});
+cvs.addEventListener('pointercancel', () => { drag = null; });
+cvs.addEventListener('wheel', e => { e.preventDefault(); cam.dist = prefs.dist = Math.max(2, Math.min(6, cam.dist + e.deltaY * .003)); $('distR').value = cam.dist; savePrefs(); }, { passive: false });
+{
+  const panel = $('camPanel'), sens = $('sens'), inv = $('invY'), dr = $('distR');
+  sens.value = prefs.sens; inv.checked = prefs.inv; dr.value = prefs.dist;
+  $('camBtn').onclick = () => { panel.hidden = !panel.hidden; };
+  sens.oninput = () => { prefs.sens = +sens.value; savePrefs(); };
+  inv.onchange = () => { prefs.inv = inv.checked; savePrefs(); };
+  dr.oninput = () => { cam.dist = prefs.dist = +dr.value; savePrefs(); };
+}
+
+function openViewer(f) {
+  const ph = f.ph;
+  if (!ph.url) ph.url = ph.thumb.toDataURL('image/jpeg', .92);
+  vimg.src = ph.url; $('vsoon').textContent = ph.depth ? 'pra entrar: chegue perto do quadro e pule pra dentro dele' : '';
+  vcap.textContent = `n.º ${f.n} · ${ph.user ? ph.name : 'exemplo: ' + ph.name}${ph.place ? ' — ' + ph.place : ''}`;
+  viewer.hidden = false; hintEl.hidden = true; for (const k in K) K[k] = false;
+  if (locked) document.exitPointerLock();
+  lockUi();
+  $('vclose').focus({ preventScroll: true });
+}
+function closeViewer() { viewer.hidden = true; lockUi(); }
+$('vclose').onclick = closeViewer;
+viewer.addEventListener('click', e => { if (e.target === viewer) closeViewer(); });
+
+/* ---------- jogo ---------- */
+let near = null, time = 0, tickN = -1, place = '', jumpBuf = 0;
+const vel = new V3(), follow = new V3(), camPos = new V3(), camLook = new V3(), tmp = new V3();
+const angLerp = (a, b, t) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return a + d * t; };
+
+function free(x, z) {
+  for (let a = 0; a < 8; a++) if (!isFloor(x + Math.cos(a * Math.PI / 4) * RAD, z + Math.sin(a * Math.PI / 4) * RAD)) return false;
+  return true;
+}
+
+function update(dt) {
+  const open = !viewer.hidden || busy || !bonecoEl.hidden, now = performance.now();
+  // entrada relativa à câmera: W vai pra onde a câmera olha
+  const ix = open ? 0 : (K.right ? 1 : 0) - (K.left ? 1 : 0) + joy.x;
+  const iz = open ? 0 : (K.fwd ? 1 : 0) - (K.back ? 1 : 0) + joy.y;
+  const mag = Math.min(1, Math.hypot(ix, iz));
+  // giro da câmera suavizado (o mouse manda no alvo, a câmera segue rapidinho)
+  if (!open) cam.ty += ((K.camL ? 1 : 0) - (K.camR ? 1 : 0)) * 2.4 * dt;
+  const sm = 1 - Math.exp(-dt * 20);
+  cam.yaw = angLerp(cam.yaw, cam.ty, sm); cam.pitch += (cam.tp - cam.pitch) * sm;
+  const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw);
+  let mx = fx * iz - fz * ix, mz = fz * iz + fx * ix; const ml = Math.hypot(mx, mz);
+  if (ml > 0) { mx = mx / ml * mag; mz = mz / ml * mag; }
+  if (dive) stepDive(dt); else {
+  const gy = P.gy = groundY(P.pos.x, P.pos.z), ground = P.pos.y <= gy + .001, sp = SPEED * (K.run ? 1.7 : 1);
+  const acc = ground ? (ml > 0 ? 11 : 15) : 3.5;
+  vel.x += (mx * sp - vel.x) * Math.min(1, dt * acc); vel.z += (mz * sp - vel.z) * Math.min(1, dt * acc);
+  if (free(P.pos.x + vel.x * dt, P.pos.z)) P.pos.x += vel.x * dt; else vel.x *= .2;
+  if (free(P.pos.x, P.pos.z + vel.z * dt)) P.pos.z += vel.z * dt; else vel.z *= .2;
+  P.v = Math.hypot(vel.x, vel.z);
+  if (ml > .05) P.heading = angLerp(P.heading, Math.atan2(mx, mz), 1 - Math.exp(-dt * 14));
+
+  if (pressed.jump) jumpBuf = .15; else jumpBuf -= dt;
+  if (!open && jumpBuf > 0 && ground) { P.vy = JUMP; jumpBuf = 0; }
+  P.vy -= GRAV * dt; P.pos.y += P.vy * dt;
+  const gy2 = P.gy = groundY(P.pos.x, P.pos.z); // o chão da foto não é plano: o boneco acompanha
+  if (P.pos.y <= gy2 || (ground && P.vy <= 0 && P.pos.y - gy2 < .35)) { P.pos.y = gy2; P.vy = 0; }
+  if (!open) tryDive(mx, mz);
+  }
+  P.phase += P.v * dt * 3.2;
+
+  // no celular a câmera vai voltando devagar pra trás do boneco
+  if (TOUCH && P.v > .5 && now - cam.last > 1200) cam.ty = angLerp(cam.ty, P.heading, dt * .8);
+
+  // câmera orbital: gira em volta do boneco e sempre olha pra ele
+  follow.x += (P.pos.x - follow.x) * (1 - Math.exp(-dt * 14));
+  follow.z += (P.pos.z - follow.z) * (1 - Math.exp(-dt * 14));
+  follow.y += (P.pos.y - follow.y) * (1 - Math.exp(-dt * 5));
+  if (dive) camLook.set(follow.x, P.pos.y + .45, follow.z); else camLook.set(follow.x, 1.85 + follow.y * .7, follow.z);
+  const cp = Math.cos(cam.pitch), spch = Math.sin(cam.pitch);
+  const dir = new V3(-fx * cp, spch, -fz * cp);
+  // distância livre: vários raios (tipo uma bolinha) pra não dar tranco nas paredes
+  let want = cam.dist;
+  if (dir.y > .01 && !cur) want = Math.min(want, (WH - .2 - camLook.y) / dir.y);
+  if (dir.y < -.01) want = Math.min(want, (camLook.y - .25 - P.gy) / -dir.y);
+  if (cur && !dive) {
+    // dentro da foto a câmera só passa pro museu pelo buraco da moldura
+    const pt = cur, sL = sideOf(pt, camLook), sD = dir.x * pt.n.x + dir.z * pt.n.z;
+    if (sD > 1e-4 && sL < 0) { const k = -sL / sD; if (k < want) { const hit = camLook.clone().addScaledVector(dir, k); if (Math.abs(latOf(pt, hit)) > pt.w / 2 - .08 || hit.y < pt.yb + .08 || hit.y > pt.yt - .08) want = Math.max(.4, k - .25); } }
+  }
+  const side = new V3(-fz, 0, fx).multiplyScalar(.22), up = new V3(0, .22, 0);
+  if (!cur && !dive) for (const o of [null, side, side.clone().negate(), up, up.clone().negate()]) {
+    const org = o ? camLook.clone().add(o) : camLook;
+    ray.set(org, dir); ray.far = want + .35;
+    const h = ray.intersectObject(wallMesh, false)[0];
+    if (h) want = Math.min(want, h.distance - .35);
+  }
+  want = Math.max(.4, want);
+  cam.cur += (want - cam.cur) * (1 - Math.exp(-dt * (want < cam.cur ? 28 : 4)));
+  camPos.copy(camLook).addScaledVector(dir, cam.cur);
+  if (cur && !dive) { const [lx, lz] = toLocal(cur, camPos.x, camPos.z), th = cur.data.surfaceAt(lx, lz) + .4; if (camPos.y < th) camPos.y = th; }
+  camera.position.copy(camPos);
+  camera.lookAt(camLook.x, camLook.y - (camera.aspect < 1 ? .35 : 0), camLook.z);
+  if (!bonecoEl.hidden) {
+    const H = P.rig.height, a = P.heading + Math.sin(time * .5) * .75, d = innerWidth <= 720 ? Math.max(3.4, H * 2.3) : Math.max(2.1, H * 1.45);
+    prov.lerp(new V3(P.pos.x + Math.sin(a) * d, P.pos.y + H * .62, P.pos.z + Math.cos(a) * d), 1 - Math.exp(-dt * 6));
+    camera.position.copy(prov); camera.lookAt(P.pos.x, P.pos.y + H * .5, P.pos.z);
+  }
+  P.rig.root.visible = cam.cur > 1.1 || !bonecoEl.hidden;
+
+  // o que dá pra ver: a mira (mouse preso) ou o quadro mais perto na frente do boneco
+  aimed = locked && !open ? frameAt(innerWidth / 2, innerHeight / 2) : null;
+  near = null; let best = 2.8;
+  const hv = new V3(Math.sin(P.heading), 0, Math.cos(P.heading));
+  for (const f of cur || dive ? [] : frames) {
+    tmp.set(P.pos.x - f.pos.x, 0, P.pos.z - f.pos.z);
+    const d = tmp.length(); if (d > best || tmp.dot(f.normal) < .3) continue;
+    if (-tmp.dot(hv) / d < .1 && -tmp.dot(new V3(fx, 0, fz)) / d < .3) continue;
+    best = d; near = f;
+  }
+  if (!open && pressed.act && (aimed || near)) openViewer(aimed || near);
+  for (const k in pressed) pressed[k] = false;
+
+  const nm = cur ? cur.ph.name : placeName(P.pos.x, P.pos.z); if (nm !== place) { place = nm; hud.textContent = nm; }
+}
+
+function animate() {
+  const r = P.rig, m = Math.min(1, P.v / SPEED), air = P.pos.y > P.gy + .01, ph = P.phase;
+  animItems(r);
+  if (r.paper) { animatePaper(r, m, air, ph); return; }
+  r.root.position.copy(P.pos); r.root.rotation.y = P.heading;
+  r.root.rotation.x = dive ? Math.sin(Math.PI * Math.min(1, dive.t / dive.dur)) * 1.3 : 0;
+  r.shadow.position.set(P.pos.x, P.gy + .015, P.pos.z); r.shadow.visible = !dive; const sc = Math.max(.4, 1 - (P.pos.y - P.gy) / 2); r.shadow.scale.set(sc, sc, sc);
+  r.body.position.y = air ? 0 : -Math.abs(Math.sin(ph)) * .035 * m + Math.sin(time * 2.2) * .006 * (1 - m);
+  r.legs.forEach(({ L, knee }, s) => {
+    if (air) { L.rotation.x = s ? .5 : -.9; knee.rotation.x = s ? 1.3 : .6; return; }
+    L.rotation.x = Math.sin(ph + s * Math.PI) * .6 * m;
+    knee.rotation.x = Math.max(0, Math.sin(ph + s * Math.PI + 1.2)) * 1.1 * m;
+  });
+  r.arms.forEach(({ S, E, s }, i) => {
+    if (air) { S.rotation.set(-.3, 0, s * 2.5); E.rotation.x = -.3; return; }
+    S.rotation.set(-Math.sin(ph + i * Math.PI) * .75 * m, 0, s * (.2 + Math.sin(time * 1.7 + i) * .04 * (1 - m)));
+    E.rotation.x = -(.25 + .45 * m);
+  });
+  r.hip.rotation.x = .08 * m + (P.v > SPEED * 1.2 ? .1 : 0);
+  if (r.cape) r.cape.rotation.x = -.12 - m * .55 - (air ? .4 : 0) + Math.sin(time * 6) * .05 * m;
+  if (r.balloon) { r.balloon.position.x = .32 + Math.sin(time * 1.3) * .03; r.balloon.rotation.z = Math.sin(time * 1.1) * .08 - m * .25; }
+}
+
+function jitterRig() {
+  const r = P.rig;
+  if (r.paper) { r.head.rotation.z = rnd(.035); r.torso.rotation.z = rnd(.012); return; }
+  r.torso.rotation.z = Math.PI + .07 + rnd(.025);
+  r.head.rotation.z = rnd(.05); r.head.position.x = .025 + rnd(.006);
+}
+
+function updateHint() {
+  const f = aimed || near;
+  if (!f || !viewer.hidden || !bonecoEl.hidden) { hintEl.hidden = true; return; }
+  tmp.copy(f.pos).setY(FRAME_Y + f.top + .15).project(camera);
+  if (tmp.z > 1) { hintEl.hidden = true; return; }
+  hintEl.hidden = false;
+  hintEl.textContent = (TOUCH ? 'toque na foto · ver' : aimed ? 'clique · ver foto' : 'E · ver foto') + (f.ph.depth && !aimed ? ' · pule pra entrar' : '');
+  hintEl.style.left = (tmp.x * .5 + .5) * innerWidth + 'px'; hintEl.style.top = (-tmp.y * .5 + .5) * innerHeight + 'px';
+}
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; time += dt;
+  update(dt); animate();
+  const tk = Math.floor(time * 7);
+  if (tk !== tickN) { tickN = tk; const v = tk % 3; for (const g of boil) g.children.forEach((c, i) => c.visible = i === v); jitterRig(); }
+  updateHint();
+  updatePrizes(dt);
+  updatePortals();
+  renderWorlds();
+  requestAnimationFrame(loop);
+}
+
+/* ---------- monte o seu boneco ---------- */
+const TRACOS = [['preto', '#111111'], ['azul', '#1d4ed8'], ['vermelho', '#c0262d'], ['verde', '#1f7a3a'], ['roxo', '#6d28d9'], ['marrom', '#7a4a1f'], ['rosa', '#db2777']];
+const PELES = [['branco', '#ffffff'], ['amarelo', '#ffe27a'], ['rosa', '#ffc9d6'], ['pêssego', '#f6c9a6'], ['marrom', '#b07a4f'], ['azul', '#bfe0ff'], ['verde', '#c4f0c5'], ['lilás', '#dccbff']];
+const CORES = [['vermelho', '#e63946'], ['laranja', '#f4a259'], ['amarelo', '#f6c945'], ['verde', '#43aa8b'], ['azul', '#3a86ff'], ['roxo', '#8e5bd6'], ['rosa', '#ff70a6'], ['preto', '#222222'], ['branco', '#ffffff']];
+const OPCOES = {
+  formato: [['redonda', 'redonda'], ['oval', 'oval'], ['quadrada', 'quadrada'], ['batata', 'batata']],
+  rosto: [['neutro', 'neutro'], ['feliz', 'feliz'], ['surpreso', 'surpreso'], ['bravo', 'bravo'], ['sono', 'com sono'], ['piscadinha', 'piscadinha']],
+  topo: [['fios', 'dois fios'], ['careca', 'careca'], ['espetado', 'espetado'], ['cabeludo', 'cabeludo'], ['bone', 'boné'], ['cartola', 'cartola'], ['gorro', 'gorro'], ['coroa', 'coroa'], ['flor', 'flor'], ['laco', 'laço']],
+  acessorio: [['nenhum', 'nada'], ['camera', 'câmera'], ['cachecol', 'cachecol'], ['capa', 'capa'], ['mochila', 'mochila'], ['gravata', 'gravata'], ['balao', 'balão']],
+};
+const SLIDERS = { bPernas: 'pernas', bBracos: 'bracos', bTronco: 'tronco', bCabeca: 'cabeca', bEspessura: 'espessura' };
+let rebuildQueued = false;
+function changed() { if (boneco.modo === 'desenho' && !changed.keep) { boneco.modo = 'montado'; syncModo(); } changed.keep = false; saveBoneco(); if (rebuildQueued) return; rebuildQueued = true; requestAnimationFrame(() => { rebuildQueued = false; setRig(); }); }
+const syncs = [];
+function chips(id, key, list) {
+  const box = $(id); box.textContent = '';
+  const bs = list.map(([v, nome]) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = nome; b.onclick = () => { boneco[key] = v; sync(); changed(); }; box.appendChild(b); return [b, v]; });
+  const sync = () => { for (const [b, v] of bs) b.setAttribute('aria-pressed', boneco[key] === v); };
+  syncs.push(sync);
+  return bs;
+}
+function swatches(id, key, list) {
+  const box = $(id); box.textContent = '';
+  const btns = list.map(([nome, cor]) => { const b = document.createElement('button'); b.className = 'sw'; b.style.background = cor; b.title = nome; b.setAttribute('aria-label', nome); b.onclick = () => { boneco[key] = cor; sync(); changed(); }; box.appendChild(b); return [b, cor]; });
+  const pk = document.createElement('label'); pk.className = 'sw pick'; pk.title = 'outra cor';
+  const inp = document.createElement('input'); inp.type = 'color'; inp.setAttribute('aria-label', 'outra cor'); inp.oninput = () => { boneco[key] = inp.value; sync(); changed(); };
+  pk.appendChild(inp); box.appendChild(pk);
+  const sync = () => { const cur = boneco[key].toLowerCase(); let hit = false; for (const [b, cor] of btns) { const on = cor === cur; b.setAttribute('aria-pressed', on); if (on) hit = true; } pk.setAttribute('aria-pressed', !hit); pk.style.background = hit ? '' : cur; inp.value = cur; };
+  syncs.push(sync);
+}
+swatches('bTraco', 'traco', TRACOS); swatches('bPele', 'pele', PELES); swatches('bCor', 'cor', CORES);
+chips('bFormato', 'formato', OPCOES.formato); chips('bTopo', 'topo', OPCOES.topo); chips('bAcessorio', 'acessorio', OPCOES.acessorio);
+chips('bRosto', 'rosto', OPCOES.rosto);
+{ // óculos: liga e desliga, junto com os rostos
+  const b = document.createElement('button'); b.className = 'btn'; b.textContent = '+ óculos'; $('bRosto').appendChild(b);
+  b.onclick = () => { boneco.oculos = !boneco.oculos; sync(); changed(); };
+  const sync = () => b.setAttribute('aria-pressed', !!boneco.oculos); syncs.push(sync);
+}
+for (const [id, key] of Object.entries(SLIDERS)) {
+  const el = $(id); el.oninput = () => { boneco[key] = +el.value; changed(); };
+  syncs.push(() => { el.value = boneco[key]; });
+}
+function renderAchados() {
+  const box = $('bAchados'); box.textContent = '';
+  const ids = ITENS_EM_FOTOS();
+  $('bAchCount').textContent = `${achados.filter(i => ids.includes(i)).length}/${ids.length}`;
+  for (const id of ids) {
+    const it = ITENS[id], b = document.createElement('button'); b.className = 'btn';
+    if (achados.includes(id)) {
+      b.textContent = it.nome; b.setAttribute('aria-pressed', boneco.itens[it.slot] === id);
+      b.onclick = () => { boneco.itens[it.slot] = boneco.itens[it.slot] === id ? null : id; changed.keep = true; changed(); renderAchados(); };
+    } else { b.textContent = '? · dentro de “' + fotoDoItem(id) + '”'; b.disabled = true; b.title = 'entre nessa foto (pule no quadro) e procure o brilho'; }
+    box.appendChild(b);
+  }
+}
+syncs.push(renderAchados);
+const syncAll = () => syncs.forEach(s => s());
+// com o painel aberto, a imagem do jogo vai pro lado (ou pra cima) pra o boneco não ficar atrás dele
+function shiftView() {
+  if (bonecoEl.hidden) { camera.clearViewOffset(); return; }
+  const W = innerWidth, H = innerHeight;
+  if (W <= 720) { // entre os botões lá em cima e o painel embaixo
+    const topo = $('tools').getBoundingClientRect().bottom, livre = (topo + H * .48) / 2;
+    camera.setViewOffset(W, H, 0, Math.round(H / 2 - livre), W, H);
+  }
+  else camera.setViewOffset(W, H, Math.round(Math.min(370, W - 24) / 2 + 6), 0, W, H);
+}
+function openBoneco(on) {
+  bonecoEl.hidden = !on; $('bonecoBtn').classList.toggle('on', on);
+  if (on) {
+    $('camPanel').hidden = true; const vp = $('verPanel'); if (vp) vp.hidden = true;
+    if (locked) document.exitPointerLock();
+    // o boneco vira pra câmera (onde sempre tem espaço livre)
+    P.heading = Math.atan2(camera.position.x - P.pos.x, camera.position.z - P.pos.z);
+    prov.copy(camera.position); syncAll();
+  }
+  for (const k in K) K[k] = false;
+  shiftView(); camera.updateProjectionMatrix(); lockUi();
+}
+$('bonecoBtn').onclick = () => openBoneco(bonecoEl.hidden);
+$('bDone').onclick = () => openBoneco(false);
+$('camBtn').addEventListener('click', () => { if (!bonecoEl.hidden) openBoneco(false); });
+$('bReset').onclick = () => { const d = boneco.desenho; Object.assign(boneco, BONECO_PADRAO); boneco.desenho = d; boneco.itens = {}; syncAll(); changed(); };
+$('bSortear').onclick = () => {
+  const pick = a => a[(Math.random() * a.length) | 0], rr = (lo, hi) => Math.round((lo + Math.random() * (hi - lo)) * 20) / 20;
+  Object.assign(boneco, {
+    modo: 'montado',
+    traco: Math.random() < .6 ? '#111111' : pick(TRACOS)[1], pele: Math.random() < .4 ? '#ffffff' : pick(PELES)[1], cor: pick(CORES)[1],
+    formato: pick(OPCOES.formato)[0], rosto: pick(OPCOES.rosto)[0], oculos: Math.random() < .3, topo: pick(OPCOES.topo)[0], acessorio: pick(OPCOES.acessorio)[0],
+    pernas: rr(.75, 1.4), bracos: rr(.75, 1.5), tronco: rr(.75, 1.3), cabeca: rr(.8, 1.4), espessura: rr(.7, 1.6),
+  });
+  syncAll(); changed();
+};
+
+/* ---------- desenhe seu boneco ---------- */
+const desenhoEl = $('desenho'), dc = $('dCanvas'), dg = dc.getContext('2d');
+const D_CORES = [['preto', '#111111'], ['cinza', '#8a8a8a'], ['vermelho', '#e63946'], ['laranja', '#f4a259'], ['amarelo', '#f6c945'], ['verde', '#43aa8b'], ['azul', '#3a86ff'], ['roxo', '#8e5bd6'], ['rosa', '#ff70a6'], ['marrom', '#8b5a2b'], ['pele', '#f6c9a6'], ['branco', '#ffffff']];
+const D_PONTAS = [5, 9, 16, 30];
+let dStrokes = [], dCor = '#111111', dPonta = 9, dMolde = false, dEsq = true, dPen = null, dA = null;
+function syncModo() {
+  const des = boneco.modo === 'desenho';
+  $('bModoTxt').textContent = des ? 'você está usando o seu desenho ✏️' : 'monte com as peças abaixo ou desenhe o seu';
+  $('bDesenhar').textContent = des ? '✏️ mexer no desenho' : (boneco.desenho ? '✏️ usar / mexer no desenho' : '✏️ desenhar meu boneco');
+  $('bMontado').hidden = !des;
+}
+function drawGuide() {
+  dg.save(); dg.strokeStyle = '#d6d6d6'; dg.fillStyle = '#d6d6d6'; dg.lineWidth = 7; dg.lineCap = 'round'; dg.setLineDash([]);
+  dg.beginPath(); dg.arc(HEAD_C[0], HEAD_C[1], 82, 0, 7); dg.stroke();
+  for (const [a, b] of Object.values(BONES)) { dg.beginPath(); dg.moveTo(...JOINTS[a]); dg.lineTo(...JOINTS[b]); dg.stroke(); }
+  dg.beginPath(); dg.moveTo(...JOINTS.sL); dg.lineTo(...JOINTS.sR); dg.moveTo(...JOINTS.lL); dg.lineTo(...JOINTS.lR); dg.stroke();
+  for (const j of Object.values(JOINTS)) { dg.beginPath(); dg.arc(j[0], j[1], 6, 0, 7); dg.fill(); }
+  dg.setLineDash([10, 12]); dg.lineWidth = 2; dg.beginPath(); dg.moveTo(40, DGY + 2); dg.lineTo(560, DGY + 2); dg.stroke();
+  dg.restore();
+}
+const ESQ_COR = { 1: '#e63946', 2: '#9a9a9a', 3: '#3a86ff', 4: '#1d4ed8', 5: '#3a86ff', 6: '#1d4ed8', 7: '#2fbf71', 8: '#15803d', 9: '#2fbf71', 10: '#15803d' };
+function redrawSheet() {
+  dg.fillStyle = '#fff'; dg.fillRect(0, 0, dc.width, dc.height);
+  if (dMolde) drawGuide();
+  for (const s of dStrokes) drawStroke(dg, s);
+  dA = analyze(dStrokes);
+  const t = $('dAchei');
+  if (!dA) { t.textContent = 'ainda não tem desenho'; return; }
+  t.textContent = `achei: ${dA.hasNeck ? 'cabeça' : 'corpo sem pescoço'} · ${dA.nArms} braço${dA.nArms === 1 ? '' : 's'} · ${dA.nLegs} perna${dA.nLegs === 1 ? '' : 's'}` + (dA.nLegs < 2 ? ' (sem pernas ele anda pulinhando)' : '');
+  if (!dEsq) return;
+  // raio-X: o esqueleto que o jogo enxergou, colorido por peça, e as juntas
+  dg.save(); dg.globalAlpha = .75;
+  for (let i = 0; i < dA.skel.length; i++) if (dA.skel[i] && dA.lab[i]) { dg.fillStyle = ESQ_COR[dA.lab[i]]; dg.fillRect((i % AW) * AG - 1, ((i / AW) | 0) * AG - 1, AG + 2, AG + 2); }
+  dg.globalAlpha = 1; dg.lineWidth = 3; dg.strokeStyle = '#111';
+  for (const [k, [x, y]] of Object.entries(dA.J)) { dg.fillStyle = k === 'hip' || k === 'neck' ? '#ffd23f' : '#fff'; dg.beginPath(); dg.arc(x, y, 9, 0, 7); dg.fill(); dg.stroke(); }
+  dg.restore();
+}
+function openDesenho(on) {
+  desenhoEl.hidden = !on;
+  if (on) { dStrokes = (boneco.desenho || []).map(s => ({ ...s, p: [...s.p] })); redrawSheet(); }
+}
+{
+  const cores = $('dCores');
+  const cb = D_CORES.map(([nome, cor]) => { const b = document.createElement('button'); b.className = 'sw'; b.style.background = cor; b.title = nome; b.setAttribute('aria-label', nome); b.onclick = () => { dCor = cor; syncD(); }; cores.appendChild(b); return [b, cor]; });
+  const pk = document.createElement('label'); pk.className = 'sw pick'; pk.title = 'outra cor';
+  const inp = document.createElement('input'); inp.type = 'color'; inp.setAttribute('aria-label', 'outra cor'); inp.oninput = () => { dCor = inp.value; syncD(); };
+  pk.appendChild(inp); cores.appendChild(pk);
+  const pontas = $('dPontas');
+  const pb = D_PONTAS.map(w => { const b = document.createElement('button'); b.className = 'btn'; b.setAttribute('aria-label', 'grossura ' + w); const d = document.createElement('span'); d.className = 'ponta'; d.style.width = d.style.height = Math.max(4, w * .8) + 'px'; b.appendChild(d); b.onclick = () => { dPonta = w; syncD(); }; pontas.appendChild(b); return [b, w]; });
+  function syncD() {
+    let hit = false; for (const [b, c] of cb) { const on = c === dCor; b.setAttribute('aria-pressed', on); if (on) hit = true; }
+    pk.setAttribute('aria-pressed', !hit); pk.style.background = hit ? '' : dCor;
+    for (const [b, w] of pb) b.setAttribute('aria-pressed', w === dPonta);
+    for (const [b] of pb) b.querySelector('.ponta').style.background = dCor === '#ffffff' ? '#ddd' : dCor;
+  }
+  syncD();
+  const pt = e => { const r = dc.getBoundingClientRect(); return [Math.round((e.clientX - r.left) * dc.width / r.width), Math.round((e.clientY - r.top) * dc.height / r.height)]; };
+  dc.addEventListener('pointerdown', e => {
+    e.preventDefault(); dc.setPointerCapture(e.pointerId);
+    const [x, y] = pt(e); dPen = { id: e.pointerId, s: { c: dCor, w: dPonta, p: [x, y] } }; dStrokes.push(dPen.s);
+    drawStroke(dg, dPen.s);
+  });
+  dc.addEventListener('pointermove', e => {
+    if (!dPen || e.pointerId !== dPen.id) return;
+    const s = dPen.s, evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    dg.strokeStyle = s.c; dg.lineWidth = s.w; dg.lineCap = dg.lineJoin = 'round'; dg.beginPath(); dg.moveTo(s.p[s.p.length - 2], s.p[s.p.length - 1]);
+    for (const ev of (evs.length ? evs : [e])) { const [x, y] = pt(ev); if (Math.hypot(x - s.p[s.p.length - 2], y - s.p[s.p.length - 1]) < 2.5) continue; s.p.push(x, y); dg.lineTo(x, y); }
+    dg.stroke();
+  });
+  const end = e => { if (dPen && e.pointerId === dPen.id) { dPen = null; redrawSheet(); } };
+  dc.addEventListener('pointerup', end); dc.addEventListener('pointercancel', end);
+}
+$('dDesfazer').onclick = () => { dStrokes.pop(); redrawSheet(); };
+$('dApagar').onclick = () => { if (!dStrokes.length) return; if (confirm('apagar o desenho todo?')) { dStrokes = []; redrawSheet(); } };
+$('dMolde').onclick = () => { dMolde = !dMolde; $('dMolde').setAttribute('aria-pressed', dMolde); redrawSheet(); };
+$('dEsq').onclick = () => { dEsq = !dEsq; $('dEsq').setAttribute('aria-pressed', dEsq); redrawSheet(); };
+$('dCancelar').onclick = () => openDesenho(false);
+$('dPronto').onclick = () => {
+  if (!dStrokes.length) { toast('desenhe alguma coisa primeiro'); return; }
+  boneco.desenho = dStrokes; boneco.modo = 'desenho'; changed.keep = true;
+  openDesenho(false); syncModo(); changed(); toast('esse é você agora!');
+};
+$('bDesenhar').onclick = () => openDesenho(true);
+$('bMontado').onclick = () => { boneco.modo = 'montado'; syncModo(); changed.keep = true; changed(); };
+syncModo();
+/* ---------- fotos que viram lugar (portal) ---------- */
+// Cada quadro com mapa de profundidade (fotos/profundidade.js) é uma janela:
+// atrás dele, "dentro da parede", fica a foto em 3D, vista do lugar de onde
+// foi tirada. A janela é desenhada com stencil: o museu marca o buraco da
+// foto, o fundo dele é esvaziado e a cena da foto aparece só ali. Pulando
+// pelo buraco o boneco mergulha pra dentro; lá dentro é a mesma coisa ao
+// contrário (o museu aparece pela moldura).
+let portals = [], cur = null, viewPortal = null, dive = null, busy = false, building = false, welcomed = false;
+const photoCache = new Map(); // foto -> cena 3D já montada
+const PH_NEAR = 2.2, PH_FAR = 70, CELL = .3, GW = 240, GD = 200; // grade de 72 m x 60 m
+const gIdx = (x, z) => { const i = Math.floor(x / CELL + GW / 2), j = Math.floor(-z / CELL + 10); return i < 0 || j < 0 || i >= GW || j >= GD ? -1 : j * GW + i; };
+const sideOf = (pt, v) => (v.x - pt.wc.x) * pt.n.x + (v.z - pt.wc.z) * pt.n.z;  // > 0: lado do museu
+const latOf = (pt, v) => (v.x - pt.wc.x) * pt.tan.x + (v.z - pt.wc.z) * pt.tan.z;
+function toLocal(pt, x, z) { const dx = x - pt.o.x, dz = z - pt.o.z, c = Math.cos(pt.rot), s = Math.sin(pt.rot); return [dx * c - dz * s, dx * s + dz * c]; }
+function toWorld(pt, v) { return v.clone().applyAxisAngle(new V3(0, 1, 0), pt.rot).add(pt.o); }
+function photoWalk(pt, x, z) { const [lx, lz] = toLocal(pt, x, z), k = gIdx(lx, lz); return k >= 0 && pt.data.walk[k] === 1; }
+function groundY(x, z) {
+  if (!cur) return 0;
+  const [lx, lz] = toLocal(cur, x, z);
+  return cur.data.floorAt(lx, lz); // na água, o fundo: o boneco fica com água pela cintura
+}
+
+function fadedTexture(ph, blur = 0, fadeEdges = true) {
+  // a foto vai sumindo no branco nas bordas, como papel
+  const src = ph.thumb, c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+  const g = c.getContext('2d');
+  if (blur) { g.filter = `blur(${blur}px)`; g.drawImage(src, -blur, -blur, src.width + blur * 2, src.height + blur * 2); g.filter = 'none'; }
+  else g.drawImage(src, 0, 0);
+  const W = c.width, H = c.height, e = Math.round(Math.min(W, H) * .07);
+  if (fadeEdges) for (const [x0, y0, x1, y1, rx, ry, rw, rh] of [[0, 0, e, 0, 0, 0, e, H], [W, 0, W - e, 0, W - e, 0, e, H], [0, 0, 0, e, 0, 0, W, e]]) {
+    const lg = g.createLinearGradient(x0, y0, x1, y1); lg.addColorStop(0, 'rgba(255,255,255,1)'); lg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = lg; g.fillRect(rx, ry, rw, rh);
+  }
+  return canvasTex(c);
+}
+
+// monta a foto em 3D em coordenadas "da foto": câmera da foto em (0, 1,6, 0)
+// olhando pra -Z, chão em y = 0; a janela (o quadro) fica em z = -D, na
+// distância em que ela ocupa exatamente o campo de visão da foto
+async function buildPhoto(ph, fw, fh, D) {
+  const dimg = await loadImg(ph.depth), dw = dimg.naturalWidth, dh = dimg.naturalHeight, N = dw * dh;
+  const dc = document.createElement('canvas'); dc.width = dw; dc.height = dh;
+  const dctx = dc.getContext('2d', { willReadFrequently: true }); dctx.drawImage(dimg, 0, 0);
+  const px = dctx.getImageData(0, 0, dw, dh).data, Z = new Float32Array(N);
+  const ka = 1 / PH_NEAR - 1 / PH_FAR, kb = 1 / PH_FAR;
+  for (let i = 0; i < N; i++) Z[i] = 1 / (((px[i * 4] << 8) | px[i * 4 + 1]) / 65535 * ka + kb);
+  const fl = Math.max(dw, dh) / 2 / Math.tan(Math.PI / 6), cx = (dw - 1) / 2, cy = (dh - 1) / 2; // ~60° no lado maior
+  const pos = new Float32Array(N * 3);
+  for (let v = 0, i = 0; v < dh; v++) for (let u = 0; u < dw; u++, i++) { const z = Z[i]; pos[i * 3] = (u - cx) / fl * z; pos[i * 3 + 1] = -(v - cy) / fl * z; pos[i * 3 + 2] = -z; }
+
+  // chão: o plano que mais combina com a metade de baixo da foto (RANSAC)
+  const r = rng(1234), cand = [];
+  for (let v = Math.floor(dh * .5); v < dh; v += 2) for (let u = 0; u < dw; u += 2) cand.push(v * dw + u);
+  const at = i => new V3(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
+  let best = null, bestN = 0;
+  for (let it = 0; it < 500; it++) {
+    const A = at(cand[(r() * cand.length) | 0]), B = at(cand[(r() * cand.length) | 0]), Cc = at(cand[(r() * cand.length) | 0]);
+    const n = B.clone().sub(A).cross(Cc.clone().sub(A)); if (n.lengthSq() < 1e-10) continue;
+    n.normalize(); if (n.y < 0) n.negate(); if (n.y < .55) continue;
+    const c = -n.dot(A); if (c <= .05) continue;
+    let cnt = 0;
+    for (let k = 0; k < cand.length; k += 3) { const i = cand[k]; if (Math.abs(n.x * pos[i * 3] + n.y * pos[i * 3 + 1] + n.z * pos[i * 3 + 2] + c) < .035 * Z[i] + .04) cnt++; }
+    if (cnt > bestN) { bestN = cnt; best = { n, c }; }
+  }
+  const found = best && bestN > cand.length / 3 * .2;
+  const n = found ? best.n : new V3(0, 1, 0), camH = found ? best.c : 1.6;
+  // endireita o chão e põe a câmera da foto a 1,6 m de altura (escala de gente)
+  const s = 1.6 / camH, M = new T.Matrix4().makeTranslation(0, 1.6, 0)
+    .multiply(new T.Matrix4().makeScale(s, s, s)).multiply(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(n, new V3(0, 1, 0))));
+  const tv = new V3();
+  for (let i = 0; i < N; i++) { tv.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]).applyMatrix4(M); pos[i * 3] = tv.x; pos[i * 3 + 1] = tv.y; pos[i * 3 + 2] = tv.z; }
+
+  const Minv = M.clone().invert(), water = ph.chao === 'agua', NC = GW * GD;
+  const cellX = i => (i - GW / 2 + .5) * CELL, cellZ = j => -((j - 10 + .5) * CELL);
+
+  // 1) altura do chão: onde ele aparece na foto, medida; no resto (atrás das coisas,
+  //    pros lados, longe), completada por difusão numa grade mais grossa
+  const gsum = new Float32Array(NC), gcnt = new Uint16Array(NC);
+  for (let i = 0; i < N; i++) {
+    const y = pos[i * 3 + 1]; if (y < -.8 || y > .6 || Z[i] > 45) continue;
+    const k = gIdx(pos[i * 3], pos[i * 3 + 2]); if (k >= 0) { gsum[k] += y; gcnt[k]++; }
+  }
+  const CS = 4, CW = GW / CS, CD = GD / CS, csum = new Float32Array(CW * CD), ccnt = new Uint16Array(CW * CD);
+  for (let k = 0; k < NC; k++) if (gcnt[k]) { const ci = ((k % GW) / CS) | 0, cj = ((k / GW | 0) / CS) | 0, c = cj * CW + ci; csum[c] += gsum[k]; ccnt[c] += gcnt[k]; }
+  let mean = 0, mn = 0; for (let c = 0; c < CW * CD; c++) if (ccnt[c] >= 3) { mean += csum[c] / ccnt[c]; mn++; } mean = mn ? mean / mn : 0;
+  const ch = new Float32Array(CW * CD), known = new Uint8Array(CW * CD);
+  for (let c = 0; c < CW * CD; c++) { known[c] = ccnt[c] >= 3 ? 1 : 0; ch[c] = known[c] ? csum[c] / ccnt[c] : mean; }
+  for (let it = 0; it < 300; it++) for (let cj = 0; cj < CD; cj++) for (let ci = 0; ci < CW; ci++) {
+    const c = cj * CW + ci; if (known[c]) continue;
+    const l = ci > 0 ? ch[c - 1] : ch[c], r2 = ci < CW - 1 ? ch[c + 1] : ch[c], u = cj > 0 ? ch[c - CW] : ch[c], d2 = cj < CD - 1 ? ch[c + CW] : ch[c];
+    ch[c] = (l + r2 + u + d2) / 4;
+  }
+  const coarseAt = (fi, fj) => { // bilinear na grade grossa, em coordenadas da fina
+    const x = Math.max(0, Math.min(CW - 1.001, (fi + .5) / CS - .5)), y = Math.max(0, Math.min(CD - 1.001, (fj + .5) / CS - .5)), x0 = x | 0, y0 = y | 0, tx = x - x0, ty = y - y0;
+    return (ch[y0 * CW + x0] * (1 - tx) + ch[y0 * CW + x0 + 1] * tx) * (1 - ty) + (ch[(y0 + 1) * CW + x0] * (1 - tx) + ch[(y0 + 1) * CW + x0 + 1] * tx) * ty;
+  };
+  let gh = new Float32Array(NC);
+  for (let j = 0; j < GD; j++) for (let i = 0; i < GW; i++) { const k = j * GW + i; gh[k] = gcnt[k] >= 2 ? gsum[k] / gcnt[k] : coarseAt(i, j); }
+  for (let pass = 0; pass < 2; pass++) { // alisa um pouco
+    const g2 = gh.slice();
+    for (let j = 1; j < GD - 1; j++) for (let i = 1; i < GW - 1; i++) { const k = j * GW + i; g2[k] = (gh[k] * 4 + gh[k - 1] + gh[k + 1] + gh[k - GW] + gh[k + GW]) / 8; }
+    gh = g2;
+  }
+  for (let k = 0; k < NC; k++) gh[k] = Math.max(-1.5, Math.min(2.5, gh[k]));
+  let lvl = 0;
+  if (water) { const ks = []; for (let k = 0; k < NC; k++) if (gcnt[k] >= 2) ks.push(gsum[k] / gcnt[k]); ks.sort((x, y) => x - y); lvl = ks.length ? ks[ks.length >> 1] : 0; gh.fill(lvl); }
+  const hAt = (x, z) => {
+    const fx = Math.max(0, Math.min(GW - 1.001, x / CELL + GW / 2 - .5)), fz = Math.max(0, Math.min(GD - 1.001, -z / CELL + 10 - .5)), x0 = fx | 0, z0 = fz | 0, tx = fx - x0, tz = fz - z0, k = z0 * GW + x0;
+    return (gh[k] * (1 - tx) + gh[k + 1] * tx) * (1 - tz) + (gh[k + GW] * (1 - tx) + gh[k + GW + 1] * tx) * tz;
+  };
+
+  // 2) obstáculos: o que fica de pé acima do chão (árvores, bichos, barcos); pontinhos soltos não contam
+  const blk = new Uint16Array(NC);
+  for (let i = 0; i < N; i++) {
+    if (Z[i] > 40) continue;
+    const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], dy = y - hAt(x, z);
+    if (dy > .45 && dy < 2.4) { const k = gIdx(x, z); if (k >= 0) blk[k]++; }
+  }
+  const solid = new Uint8Array(NC); for (let k = 0; k < NC; k++) solid[k] = blk[k] >= 2 ? 1 : 0;
+  { const seen = new Uint8Array(NC);
+    for (let k = 0; k < NC; k++) if (solid[k] && !seen[k]) { const q = [k]; seen[k] = 1; for (let h2 = 0; h2 < q.length; h2++) for (const o of [1, -1, GW, -GW]) { const k2 = q[h2] + o; if (k2 >= 0 && k2 < NC && solid[k2] && !seen[k2]) { seen[k2] = 1; q.push(k2); } } if (q.length < 3) for (const k2 of q) solid[k2] = 0; } }
+  // 3) por onde dá pra andar: tudo dentro dos limites, menos os obstáculos
+  const walk = new Uint8Array(NC);
+  for (let j = 0; j < GD; j++) for (let i = 0; i < GW; i++) { const x = cellX(i), z = cellZ(j), k = j * GW + i; walk[k] = Math.abs(x) < 26 && z < -D - .1 && z > -48 && !solid[k] ? 1 : 0; }
+  const land = new V3(0, 0, -D - 1.4);
+  for (let x = -1; x <= 1; x += CELL / 2) for (let z = -D - .1; z >= -D - 3; z -= CELL / 2) { const k = gIdx(x, z); if (k >= 0) walk[k] = 1; } // a chegada sempre livre
+  const floorAt = (x, z) => water ? lvl - .75 : hAt(x, z), surfaceAt = (x, z) => water ? lvl : hAt(x, z);
+  land.y = floorAt(land.x, land.z);
+  const spawn = land.clone();
+  for (let k = 0; k < NC; k++) if (water) gh[k] = lvl;
+
+  // 4) o relevo da foto: só o que fica de pé (o chão vira o terreno, logo abaixo)
+  const uv = new Float32Array(N * 2);
+  for (let v = 0, i = 0; v < dh; v++) for (let u = 0; u < dw; u++, i++) { uv[i * 2] = u / (dw - 1); uv[i * 2 + 1] = 1 - v / (dh - 1); }
+  const isGround = new Uint8Array(N);
+  for (let i = 0; i < N; i++) isGround[i] = Math.abs(pos[i * 3 + 1] - hAt(pos[i * 3], pos[i * 3 + 2])) < (water ? .35 : .2) ? 1 : 0;
+  const idx = [], ok = (a2, b2, c2) => { const lo = Math.min(Z[a2], Z[b2], Z[c2]), hi = Math.max(Z[a2], Z[b2], Z[c2]); return hi - lo < lo * .09 + .15 && !(isGround[a2] && isGround[b2] && isGround[c2] && Z[a2] < 40); };
+  for (let v = 0; v < dh - 1; v++) for (let u = 0; u < dw - 1; u++) {
+    const a2 = v * dw + u, b2 = a2 + 1, c2 = a2 + dw, d2 = c2 + 1;
+    if (ok(a2, c2, b2)) idx.push(a2, c2, b2);
+    if (ok(b2, c2, d2)) idx.push(b2, c2, d2);
+  }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.BufferAttribute(uv, 2));
+  geo.setIndex(N > 65535 ? new T.Uint32BufferAttribute(idx, 1) : new T.Uint16BufferAttribute(idx, 1));
+  const group = new T.Group();
+  group.add(new T.Mesh(geo, new T.MeshBasicMaterial({ map: alphaTexture(ph, 0, .07), side: T.DoubleSide, transparent: true, alphaTest: .05, fog: false })));
+  { // a mesma foto, borrada e longe, tapa os buracos vista de onde a foto foi tirada
+    const zb = PH_FAR * 1.15, X = .25, corners = [[-X, -X], [1 + X, -X], [-X, 1 + X], [1 + X, 1 + X]].map(([a3, b3]) => new V3((a3 * (dw - 1) - cx) / fl * zb, -(b3 * (dh - 1) - cy) / fl * zb, -zb).applyMatrix4(M));
+    const bg = new T.BufferGeometry();
+    bg.setAttribute('position', new T.Float32BufferAttribute(corners.flatMap(c => [c.x, c.y, c.z]), 3));
+    bg.setAttribute('uv', new T.Float32BufferAttribute([-X, 1 + X, 1 + X, 1 + X, -X, -X, 1 + X, -X], 2));
+    bg.setIndex([0, 2, 1, 1, 2, 3]);
+    const bt = alphaTexture(ph, 12, .16); bt.wrapS = bt.wrapT = T.ClampToEdgeWrapping;
+    group.add(new T.Mesh(bg, new T.MeshBasicMaterial({ map: bt, side: T.DoubleSide, transparent: true, depthWrite: false, fog: false })));
+  }
+
+  // 5) cores tiradas da foto: céu, horizonte, chão
+  const col = photoColors(ph);
+  // 6) terreno: a foto projetada nele (como um projetor) onde ele aparece na foto;
+  //    no resto, um pedaço do chão da foto repetido
+  const dtex = new T.DataTexture(Z, dw, dh, T.RedFormat, T.FloatType); dtex.magFilter = dtex.minFilter = T.NearestFilter; dtex.needsUpdate = true;
+  const photoTex = canvasTex(ph.thumb); photoTex.wrapS = photoTex.wrapT = T.ClampToEdgeWrapping;
+  const TW = 120, TD = 130, tg = new T.PlaneGeometry(TW, TD, 120, 130); tg.rotateX(-Math.PI / 2); tg.translate(0, 0, -D + 35 - TD / 2);
+  { const ta = tg.attributes.position; for (let i = 0; i < ta.count; i++) ta.setY(i, water ? lvl : hAt(ta.getX(i), ta.getZ(i))); tg.computeVertexNormals(); }
+  const terrainMat = new T.ShaderMaterial({
+    uniforms: T.UniformsUtils.merge([T.UniformsLib.fog, {
+      photo: { value: null }, fillTex: { value: null }, depthTex: { value: null }, Minv: { value: new T.Matrix4() },
+      K: { value: new T.Vector3(cx, cy, fl) }, dim: { value: new T.Vector2(dw, dh) }, time: { value: 0 }, water: { value: water ? 1 : 0 }, tint: { value: col.low.clone() },
+    }]),
+    vertexShader: `#include <common>
+#include <fog_pars_vertex>
+#include <clipping_planes_pars_vertex>
+uniform mat4 Minv; uniform float time, water;
+varying vec3 vCam; varying vec2 vXZ;
+void main() {
+  vec3 p = position;
+  if (water > .5) p.y += sin(p.x * .9 + time * 1.3) * .045 + sin(p.z * 1.3 - time * 1.1) * .035;
+  vCam = (Minv * vec4(p, 1.0)).xyz; vXZ = p.xz;
+  vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
+  gl_Position = projectionMatrix * mvPosition;
+  #include <clipping_planes_vertex>
+  #include <fog_vertex>
+}`,
+    fragmentShader: `#include <common>
+#include <fog_pars_fragment>
+#include <clipping_planes_pars_fragment>
+uniform sampler2D photo, fillTex, depthTex; uniform vec3 K, tint; uniform vec2 dim; uniform float time, water;
+varying vec3 vCam; varying vec2 vXZ;
+void main() {
+  #include <clipping_planes_fragment>
+  vec2 fuv = vXZ / 3.2;
+  vec3 fill = mix(texture2D(fillTex, fuv).rgb, texture2D(fillTex, fuv * .41 + vec2(.37, .11)).rgb, .45); // duas escalas: a repetição some
+  if (water > .5) fill = mix(texture2D(fillTex, fuv + vec2(time * .025, time * .012)).rgb, texture2D(fillTex, fuv * 1.37 - vec2(time * .018, -time * .02)).rgb, .5);
+  fill = mix(fill, tint, .3);
+  vec3 c = fill;
+  float z = -vCam.z;
+  if (z > .05) {
+    vec2 uv = vec2((K.x + K.z * vCam.x / z) / (dim.x - 1.0), 1.0 - (K.y - K.z * vCam.y / z) / (dim.y - 1.0));
+    float e = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y));
+    if (e > 0.0) {
+      float dz = texture2D(depthTex, vec2(uv.x, 1.0 - uv.y)).r;
+      float vis = 1.0 - smoothstep(dz * 1.025 + .06, dz * 1.08 + .3, z); // o ponto aparece na foto ou está escondido atrás de algo?
+      c = mix(fill, texture2D(photo, uv).rgb, smoothstep(0.0, .06, e) * vis);
+    }
+  }
+  if (water > .5) c += vec3(.06) * pow(max(0.0, sin(vXZ.x * 2.1 + time * 1.7) * sin(vXZ.y * 1.7 - time * 1.3)), 6.0);
+  gl_FragColor = vec4(c, 1.0);
+  #include <fog_fragment>
+}`,
+    fog: true, clipping: true, side: T.DoubleSide,
+  });
+  terrainMat.uniforms.photo.value = photoTex; terrainMat.uniforms.fillTex.value = fillTexture(ph); terrainMat.uniforms.depthTex.value = dtex; terrainMat.uniforms.Minv.value = Minv;
+  const terrain = new T.Mesh(tg, terrainMat); terrain.renderOrder = -1; group.add(terrain);
+
+  // 7) céu em volta (acompanha a câmera) com as cores da foto
+  const sky = new T.Mesh(new T.SphereGeometry(420, 32, 16), new T.ShaderMaterial({
+    uniforms: { top: { value: col.top }, hor: { value: col.hor }, bot: { value: col.low } },
+    vertexShader: `#include <common>
+#include <clipping_planes_pars_vertex>
+varying vec3 vP;
+void main() { vP = normalize(position); vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;
+  #include <clipping_planes_vertex>
+}`,
+    fragmentShader: `#include <common>
+#include <clipping_planes_pars_fragment>
+uniform vec3 top, hor, bot; varying vec3 vP;
+void main() {
+  #include <clipping_planes_fragment>
+  float y = vP.y;
+  vec3 c = y > 0.0 ? mix(hor, top, smoothstep(0.0, .55, y)) : mix(hor, bot, smoothstep(0.0, .25, -y));
+  gl_FragColor = vec4(c, 1.0);
+}`,
+    side: T.BackSide, depthWrite: false, clipping: true,
+  }));
+  sky.renderOrder = -10; sky.frustumCulled = false;
+
+  // 8) vida no ar: pólen de dia, vagalumes nas fotos escuras, brilhinhos sobre a água
+  const night = col.lum < .22, NP = night ? 140 : 110, base = [], ppos = new Float32Array(NP * 3), rr = rng(77);
+  for (let i = 0; i < NP; i++) {
+    const x = (rr() - .5) * 36, z = -D - 1.5 - rr() * 28, y = surfaceAt(x, z) + (water ? .1 + rr() * .5 : .3 + rr() * (night ? 2.2 : 3.2));
+    base.push([x, y, z, rr() * 6.28, .4 + rr() * .8]); ppos.set([x, y, z], i * 3);
+  }
+  const pgeo = new T.BufferGeometry(); pgeo.setAttribute('position', new T.BufferAttribute(ppos, 3));
+  const pmat = new T.PointsMaterial({ size: night ? .2 : water ? .12 : .08, map: glowTexture(), color: night ? '#e6ff8a' : water ? '#ffffff' : '#fff4c2', transparent: true, depthWrite: false, opacity: .9 });
+  const motes = new T.Points(pgeo, pmat); motes.frustumCulled = false; group.add(motes);
+  let lastT = 0;
+  const tick = t => {
+    terrainMat.uniforms.time.value = t;
+    if (t - lastT < 1 / 40) return; lastT = t;
+    for (let i = 0; i < NP; i++) { const [x, y, z, ph2, sp] = base[i]; ppos[i * 3] = x + Math.sin(t * .3 * sp + ph2) * .8; ppos[i * 3 + 1] = y + Math.sin(t * .7 * sp + ph2 * 2) * (water ? .05 : .35); ppos[i * 3 + 2] = z + Math.cos(t * .25 * sp + ph2) * .8; }
+    pgeo.attributes.position.needsUpdate = true;
+    if (night) pmat.opacity = .55 + .45 * Math.sin(t * 2.3);
+  };
+
+  const paper = new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide }), black = new T.MeshBasicMaterial({ color: 0x111111 });
+  // a moldura vista de dentro, em volta do buraco por onde se entra
+  {
+    const fy = FRAME_Y, b2 = .085, o = .12 + b2 / 2, zf = -D;
+    [[fw + o * 2 + b2, b2, 0, fh / 2 + o], [fw + o * 2 + b2, b2, 0, -fh / 2 - o], [b2, fh + o * 2, fw / 2 + o, 0], [b2, fh + o * 2, -fw / 2 - o, 0]].forEach(([bw, bh, x, y]) => {
+      const m = new T.Mesh(new T.BoxGeometry(bw, bh, .06), black); m.position.set(x, fy + y, zf); group.add(m);
+    });
+    const pp = .12;
+    [[fw + pp * 2, pp, 0, fh / 2 + pp / 2], [fw + pp * 2, pp, 0, -fh / 2 - pp / 2], [pp, fh, fw / 2 + pp / 2, 0], [pp, fh, -fw / 2 - pp / 2, 0]].forEach(([bw, bh, x, y]) => {
+      const m = new T.Mesh(new T.PlaneGeometry(bw, bh), paper); m.position.set(x, fy + y, zf); group.add(m);
+    });
+    // um pezinho de papel embaixo da moldura, pra ela não flutuar no meio do campo
+    const legTop = FRAME_Y - fh / 2 - o, legBot = surfaceAt(0, -D) - .3;
+    const leg = new T.Mesh(new T.BoxGeometry(.06, legTop - legBot, .06), black); leg.position.set(0, (legTop + legBot) / 2, zf); group.add(leg);
+  }
+  // onde esconder o achado: chão alcançável a uns metros, num lugar aberto perto do que fica de pé
+  let spot = null;
+  if (itemDaFoto(ph.name)) {
+    const start = gIdx(spawn.x, spawn.z), seen = new Uint8Array(NC), q = [];
+    if (start >= 0 && walk[start]) { seen[start] = 1; q.push(start); }
+    let bestS = -1e9;
+    for (let qi = 0; qi < q.length; qi++) {
+      const k = q[qi];
+      for (const o of [1, -1, GW, -GW]) { const k2 = k + o; if (k2 >= 0 && k2 < NC && walk[k2] && !seen[k2]) { seen[k2] = 1; q.push(k2); } }
+      const x = cellX(k % GW), z = cellZ(Math.floor(k / GW)), d = Math.hypot(x - spawn.x, z - spawn.z);
+      if (d < 4 || d > 16) continue;
+      let near = 0; for (let dj = -4; dj <= 4; dj++) for (let di = -4; di <= 4; di++) { const k3 = k + dj * GW + di; if (k3 >= 0 && k3 < NC && solid[k3]) near++; }
+      let room2 = 0; for (let dj = -3; dj <= 3; dj++) for (let di = -3; di <= 3; di++) room2 += walk[k + dj * GW + di] || 0;
+      if (room2 < 40) continue;
+      const vis = Math.abs(x) < -z * .5 ? 2 : 0; // dentro do que a foto mostra
+      const score = Math.min(near, 18) * .7 - Math.abs(d - 8) * .5 + vis + room2 * .1;
+      if (score > bestS) { bestS = score; spot = new V3(x, surfaceAt(x, z), z); }
+    }
+    if (!spot) spot = new V3(0, surfaceAt(0, -D - 6), -D - 6);
+  }
+  return { group, walk, gh, land, spawn, spot, sky, fogColor: col.hor, floorAt, surfaceAt, tick };
+}
+
+// cores da foto: topo (céu), faixa do meio (horizonte), embaixo (chão) e o quanto ela é escura
+function photoColors(ph) {
+  const c = ph.thumb, g = c.getContext('2d'), W = c.width, H = c.height;
+  const avg = (x0, y0, x1, y1) => {
+    const d = g.getImageData(Math.floor(x0 * W), Math.floor(y0 * H), Math.max(1, Math.floor((x1 - x0) * W)), Math.max(1, Math.floor((y1 - y0) * H))).data;
+    let r = 0, gg = 0, b = 0, n = 0; for (let i = 0; i < d.length; i += 16) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++; }
+    return new T.Color(r / n / 255, gg / n / 255, b / n / 255);
+  };
+  const top = avg(0, 0, 1, .1), hor = avg(0, .36, 1, .5), low = avg(.15, .8, .85, .98), all = avg(0, 0, 1, 1);
+  hor.lerp(new T.Color(1, 1, 1), .12); // o horizonte um tiquinho mais claro (névoa)
+  return { top, hor, low, lum: .2126 * all.r + .7152 * all.g + .0722 * all.b };
+}
+// a foto com as bordas (lados e topo) sumindo no transparente
+function alphaTexture(ph, blur, edge) {
+  const src = ph.thumb, c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+  const g = c.getContext('2d');
+  if (blur) { g.filter = `blur(${blur}px)`; g.drawImage(src, -blur, -blur, src.width + blur * 2, src.height + blur * 2); g.filter = 'none'; }
+  else g.drawImage(src, 0, 0);
+  const W = c.width, H = c.height, e = Math.round(Math.min(W, H) * edge);
+  g.globalCompositeOperation = 'destination-out';
+  for (const [x0, y0, x1, y1, rx, ry, rw, rh] of [[0, 0, e, 0, 0, 0, e, H], [W, 0, W - e, 0, W - e, 0, e, H], [0, 0, 0, e, 0, 0, W, e]]) {
+    const lg = g.createLinearGradient(x0, y0, x1, y1); lg.addColorStop(0, 'rgba(0,0,0,1)'); lg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = lg; g.fillRect(rx, ry, rw, rh);
+  }
+  return canvasTex(c);
+}
+// um pedaço do chão da foto (a parte de baixo, no meio), pra repetir onde a foto não mostra
+function fillTexture(ph) {
+  const src = ph.thumb, c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d'); g.filter = 'blur(2px)'; g.drawImage(src, src.width * .25, src.height * .86, src.width * .5, src.height * .13, -4, -4, 264, 264); g.filter = 'none';
+  const t = canvasTex(c); t.wrapS = t.wrapT = T.MirroredRepeatWrapping; return t;
+}
+function glowTexture() { if (!glowTex) glow('#ffffff', 1); return glowTex; }
+
+// um portal pra cada quadro com profundidade
+const VS = 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+const markMat = new T.ShaderMaterial({ vertexShader: VS, fragmentShader: 'void main(){ gl_FragColor = vec4(1.0); }', side: T.DoubleSide, depthWrite: false,
+  stencilWrite: true, stencilFunc: T.AlwaysStencilFunc, stencilZPass: T.ReplaceStencilOp }); // pinta o buraco de branco e marca o stencil
+const holeMat = new T.ShaderMaterial({ vertexShader: VS, fragmentShader: 'void main(){ gl_FragColor = vec4(1.0); gl_FragDepthEXT = 1.0; }', extensions: { fragDepth: true },
+  side: T.DoubleSide, colorWrite: false, depthFunc: T.AlwaysDepth, stencilWrite: true, stencilFunc: T.EqualStencilFunc }); // esvazia o fundo só ali
+const winMesh = new T.Mesh(new T.PlaneGeometry(1, 1), markMat); winMesh.matrixAutoUpdate = false;
+const winScene = new T.Scene(); winScene.add(winMesh);
+function setupPortals() {
+  for (const pt of portals) if (pt.data) pt.scene.remove(pt.data.group);
+  portals = frames.filter(f => f.ph.depth).map(f => {
+    const n = f.normal.clone(), tan = new V3(n.z, 0, -n.x);
+    const wc = new V3(f.c.x, FRAME_Y, f.c.z).addScaledVector(n, .042);
+    const D = Math.max(f.w, f.h) / 2 / Math.tan(Math.PI / 6); // mesmo campo de visão da foto (60°)
+    const pt = { f, ph: f.ph, n, tan, wc, D, w: f.w, h: f.h, yb: FRAME_Y - f.h / 2, yt: FRAME_Y + f.h / 2, o: wc.clone().addScaledVector(n, D).setY(0), rot: f.rot, data: null, scene: new T.Scene() };
+    pt.win = new T.Matrix4().compose(wc, new T.Quaternion().setFromAxisAngle(new V3(0, 1, 0), f.rot), new V3(f.w, f.h, 1));
+    pt.planeIn = new T.Plane().setFromNormalAndCoplanarPoint(n.clone().negate(), wc);   // guarda o lado da foto
+    pt.planeOut = new T.Plane().setFromNormalAndCoplanarPoint(n.clone(), wc);           // guarda o lado do museu
+    const holder = new T.Group(); holder.position.copy(pt.o); holder.rotation.y = f.rot; pt.scene.add(holder); pt.holder = holder;
+    const cached = photoCache.get(f.ph); if (cached) attach(pt, cached);
+    return pt;
+  });
+}
+function attach(pt, data) {
+  pt.data = data; pt.holder.add(data.group); pt.landIn = toWorld(pt, data.land);
+  pt.scene.add(data.sky); pt.scene.fog = new T.Fog(data.fogColor, 26, 105);
+  const id = itemDaFoto(pt.ph.name);
+  if (id && data.spot && !achados.includes(id) && !data.prize) {
+    const pz = new T.Group(); pz.position.copy(data.spot); data.group.add(pz);
+    const spin = new T.Group(); spin.position.y = 1.3; pz.add(spin);
+    const it = makeItem(id); it.scale.setScalar(id === 'barco' ? .9 : 2.4); if (id !== 'barco') it.position.y = -.1; spin.add(it);
+    spin.add(glow('#ffe680', id === 'barco' ? 2.6 : 1.8));
+    const ring = []; for (let a = 0; a < 24; a++) { const a0 = a / 24 * Math.PI * 2, a1 = (a + 1) / 24 * Math.PI * 2; ring.push([new V3(Math.cos(a0) * .6, .03, Math.sin(a0) * .6), new V3(Math.cos(a1) * .6, .03, Math.sin(a1) * .6)]); }
+    pz.add(sketch(ring, new T.LineBasicMaterial({ color: '#f2b705' }), .03));
+    const beam = new T.Mesh(new T.CylinderGeometry(.22, .6, 9, 16, 1, true), new T.MeshBasicMaterial({ color: '#ffe680', transparent: true, opacity: .38, depthWrite: false, side: T.DoubleSide })); beam.position.y = 4.5; pz.add(beam);
+    data.prize = { id, obj: pz, spin };
+  }
+}
+function updatePrizes(dt) {
+  for (const pt of portals) { const pr = pt.data && pt.data.prize; if (pr && !pr.taken) { pr.spin.rotation.y += dt * 1.6; pr.spin.position.y = 1.3 + Math.sin(time * 2.2) * .12; } }
+  if (!cur || dive) return;
+  const pr = cur.data.prize; if (!pr || pr.taken) return;
+  const [lx, lz] = toLocal(cur, P.pos.x, P.pos.z);
+  if (Math.hypot(lx - pr.obj.position.x, lz - pr.obj.position.z) < 1.0) collect(pr);
+}
+function collect(pr) {
+  pr.taken = true; pr.obj.parent.remove(pr.obj);
+  if (!achados.includes(pr.id)) achados.push(pr.id); saveAchados();
+  const it = ITENS[pr.id]; boneco.itens[it.slot] = pr.id; saveBoneco(); setRig(); // já sai usando
+  (starOf[pr.id] || []).forEach(m => m.visible = false);
+  toast(`você achou: ${it.nome}! (${achados.filter(i => ITENS_EM_FOTOS().includes(i)).length}/${ITENS_EM_FOTOS().length})`);
+  if (typeof renderAchados === 'function') renderAchados();
+}
+async function ensureBuilt(pt) {
+  if (pt.data || building) return;
+  building = true;
+  try { const data = await buildPhoto(pt.ph, pt.w, pt.h, pt.D); photoCache.set(pt.ph, data); if (portals.includes(pt)) attach(pt, data); }
+  catch (e) { pt.failed = true; }
+  building = false;
+}
+
+let active = [];
+function updatePortals() {
+  const cp = camera.position;
+  if (viewPortal && !cur && !dive && sideOf(viewPortal, cp) > .05) viewPortal = null;
+  const inside = viewPortal && sideOf(viewPortal, cp) < 0;
+  for (const pt of portals) {
+    pt.d = Math.hypot(P.pos.x - pt.wc.x, P.pos.z - pt.wc.z);
+    if (!pt.data && !pt.failed && pt.d < 15) ensureBuilt(pt);
+  }
+  active = inside ? [viewPortal] : portals.filter(pt => pt.data && (pt === viewPortal || (pt.d < 12 && sideOf(pt, cp) > .05))).sort((a, b) => a.d - b.d).slice(0, 3);
+  for (const pt of portals) pt.f.photo.visible = !active.includes(pt);
+  for (const pt of active) if (pt.data) { pt.data.sky.position.copy(cp); pt.data.tick(time); }
+  return inside;
+}
+function stencilAll(root, ref) {
+  root.traverse(o => {
+    const m = o.material; if (!m) return;
+    m.stencilWrite = ref > 0; m.stencilRef = ref; m.stencilFunc = T.EqualStencilFunc;
+    m.stencilFail = m.stencilZFail = m.stencilZPass = T.KeepStencilOp;
+  });
+}
+function hole(pt, ref) {
+  winMesh.matrix.copy(pt.win); winMesh.matrixWorldNeedsUpdate = true;
+  winMesh.material = markMat; markMat.stencilRef = ref; renderer.render(winScene, camera);
+  winMesh.material = holeMat; holeMat.stencilRef = ref; renderer.render(winScene, camera);
+}
+function renderWorlds() {
+  renderer.autoClear = false; renderer.clear(true, true, true);
+  const inside = viewPortal && sideOf(viewPortal, camera.position) < 0;
+  if (!inside) {
+    renderer.render(scene, camera);                       // o museu
+    active.forEach((pt, i) => hole(pt, i + 1));           // os buracos das janelas
+    active.forEach((pt, i) => {                           // e as fotos, só dentro dos buracos
+      stencilAll(pt.scene, i + 1); renderer.clippingPlanes = [pt.planeIn];
+      renderer.render(pt.scene, camera);
+      stencilAll(pt.scene, 0);
+    });
+  } else {
+    const pt = viewPortal;
+    renderer.render(pt.scene, camera);                    // a foto (inteira: de dentro, o mundo continua atrás da moldura)
+    hole(pt, 1);                                          // o buraco da moldura
+    stencilAll(scene, 1); renderer.clippingPlanes = [pt.planeOut];
+    renderer.render(scene, camera);                       // e o museu, só pelo buraco
+    stencilAll(scene, 0);
+  }
+  renderer.clippingPlanes = [];
+  renderer.render(actorScene, camera);                    // o boneco por cima, com profundidade
+}
+
+// pular pra dentro (ou pra fora) pelo buraco da foto
+function tryDive(mx, mz) {
+  if (dive || busy || P.pos.y - P.gy < .12) return;      // só no ar
+  const ml = Math.hypot(mx, mz); if (ml < .2) return;
+  if (!cur) {
+    let best = null, bs = 1e9;
+    for (const pt of portals) {
+      if (!pt.data) continue;
+      const s = sideOf(pt, P.pos);
+      if (s > 0 && s < 1.05 && Math.abs(latOf(pt, P.pos)) < pt.w / 2 + .1 && (mx * pt.n.x + mz * pt.n.z) / ml < -.35 && s < bs) { bs = s; best = pt; }
+    }
+    if (best) startDive(best, true);
+  } else {
+    const pt = cur, s = sideOf(pt, P.pos);
+    if (s < 0 && s > -1.6 && Math.abs(latOf(pt, P.pos)) < pt.w / 2 + .1 && (mx * pt.n.x + mz * pt.n.z) / ml > .35) startDive(pt, false);
+  }
+}
+function startDive(pt, inward) {
+  const S = P.pos.clone(), Mid = pt.wc.clone().setY(pt.yb + .12);
+  const E = inward ? pt.landIn.clone() : pt.wc.clone().addScaledVector(pt.n, 1.35).setY(0);
+  const Q = Mid.clone().multiplyScalar(2).sub(S.clone().add(E).multiplyScalar(.5)); // a curva passa pelo buraco no meio do caminho
+  dive = { pt, inward, S, E, Q, t: 0, dur: .62, crossed: false, tp: cam.tp };
+  cam.tp = .04;
+  vel.set(0, 0, 0); P.vy = 0; viewPortal = pt;
+  const d = inward ? pt.n.clone().negate() : pt.n; P.heading = Math.atan2(d.x, d.z);
+}
+function stepDive(dt) {
+  dive.t += dt;
+  const u = Math.min(1, dive.t / dive.dur), a = 1 - u;
+  P.pos.set(0, 0, 0).addScaledVector(dive.S, a * a).addScaledVector(dive.Q, 2 * a * u).addScaledVector(dive.E, u * u);
+  P.v = 2.5;
+  if (!dive.crossed && u >= .5) { dive.crossed = true; cur = dive.inward ? dive.pt : null; }
+  P.gy = groundY(P.pos.x, P.pos.z);
+  if (u >= 1) {
+    const d = dive; dive = null; cam.tp = Math.max(.12, d.tp);
+    P.pos.copy(d.E); P.pos.y = P.gy = groundY(P.pos.x, P.pos.z); P.vy = 0; P.v = 0;
+    $('exitBtn').hidden = !cur; document.querySelector('label[for=file]').hidden = !!cur;
+    if (cur) { const pr = cur.data.prize; if (pr && !pr.taken) toast('tem um achado escondido nesta foto ✨ procure o brilho'); else if (!welcomed) toast('você entrou na foto · pule pela moldura pra voltar'); welcomed = true; }
+  }
+}
+// atalho: voltar ao museu sem achar a moldura
+const flash = $('flash');
+$('exitBtn').onclick = async () => {
+  if (!cur || busy || dive) return;
+  busy = true; flash.classList.add('on'); await new Promise(r => setTimeout(r, 360));
+  const pt = cur; cur = null; viewPortal = null;
+  P.pos.copy(pt.wc).addScaledVector(pt.n, 1.35).setY(0); P.gy = 0; P.vy = 0; vel.set(0, 0, 0);
+  P.heading = Math.atan2(-pt.n.x, -pt.n.z); cam.ty = cam.yaw = P.heading; follow.copy(P.pos); cam.cur = 1.2;
+  $('exitBtn').hidden = true; document.querySelector('label[for=file]').hidden = false; flash.classList.remove('on'); busy = false;
+};
+
+/* ---------- interface ---------- */
+let tt;
+function toast(s) { toastEl.textContent = s; toastEl.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => toastEl.classList.remove('on'), 2600); }
+$('file').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
+let clearArm = 0;
+$('clear').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if (Date.now() - clearArm < 3000) { clearArm = 0; b.textContent = 'limpar'; clearUser(); return; }
+  clearArm = Date.now(); b.textContent = 'tirar todas?'; setTimeout(() => { b.textContent = 'limpar'; }, 3000);
+});
+// tela cheia (Android e navegadores que deixam; no iPhone, use "Adicionar à Tela de Início")
+{
+  const fs = $('fsBtn'), standalone = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
+  fs.hidden = !(TOUCH && document.fullscreenEnabled && !standalone);
+  fs.onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => { }); };
+  document.addEventListener('fullscreenchange', () => { fs.textContent = document.fullscreenElement ? 'sair da tela cheia' : 'tela cheia'; });
+}
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files); });
+
+(async () => {
+  try { await Promise.race([document.fonts.load(`40px "Patrick Hand"`), new Promise(r => setTimeout(r, 1800))]); } catch { }
+  setRig();
+  await loadAcervo();
+  buildWorld();
+  follow.copy(P.pos); lockUi();
+  $('loading').remove();
+  requestAnimationFrame(loop);
+  loadSaved();
+})();
+}
+</script>
+</body>
+</html>
