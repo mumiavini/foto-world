@@ -2,5 +2,6 @@
 // mantida por tools/experimentos.py; se editar à mão, mantenha o JSON válido.
 window.EXPERIMENTOS = [
   {"pasta": "museu-personalizado", "nome": "museu personalizado", "sobre": "cores, molduras e títulos do seu jeito"},
-  {"pasta": "entrar-na-foto", "nome": "entrar na foto", "sobre": "pule no quadro e entre na foto"}
+  {"pasta": "entrar-na-foto", "nome": "entrar na foto", "sobre": "pule no quadro e entre na foto"},
+  {"pasta": "boneco", "nome": "boneco", "sobre": "monte o seu boneco"}
 ];
