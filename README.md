@@ -53,10 +53,44 @@ O museu cresce sozinho conforme o número de fotos.
 Dentro do jogo também dá pra pendurar fotos pelo botão **+ suas fotos** (ou
 arrastando arquivos pra janela). Essas ficam guardadas só naquele navegador.
 
+## Testar ideias sem estragar a versão principal
+
+O jogo da raiz (`index.html`) é a versão principal. Cada ideia nova pode virar
+um **experimento**: uma cópia do jogo numa pasta própria, que o Pages publica
+junto, cada um com o seu link. Dentro do jogo, o botão **versões** abre as abas
+pra pular de uma versão pra outra (ele só aparece quando existe algum
+experimento; dentro de um experimento, o botão mostra o nome dele, tracejado).
+
+```bash
+# cria experimentos/salas-tematicas/ a partir da versão principal
+python3 tools/experimentos.py novo salas-tematicas "uma sala por país"
+
+# ou a partir de outro experimento
+python3 tools/experimentos.py novo salas-com-som "salas + passos" --de salas-tematicas
+
+python3 tools/experimentos.py lista
+python3 tools/experimentos.py promover salas-tematicas   # vira a versão principal
+python3 tools/experimentos.py remover salas-tematicas
+```
+
+- Cada experimento fica em
+  `https://mumiavini.github.io/foto-world/experimentos/<pasta>/`.
+- Pra mexer num experimento, edite só o `experimentos/<pasta>/index.html`
+  dele; a versão principal não muda.
+- Os experimentos usam as mesmas `lib/`, `fotos/` e `icons/` da raiz, então
+  as fotos não ficam duplicadas.
+- A lista do menu fica em `experimentos/experimentos.js`, e o menu em si em
+  `lib/versoes.js` (compartilhado: mudar ele muda o menu de todas as versões).
+- As fotos que você pendura com **+ suas fotos** e o ajuste da câmera ficam
+  guardados no navegador e valem pra todas as versões. Se um experimento mudar
+  o jeito de guardar isso, troque o nome usado (`foto-world`,
+  `foto-world-cam`) nele, pra não bagunçar a principal.
+- Só a versão principal abre como app pela Tela de Início.
+
 ## Publicar no GitHub Pages
 
-O site é estático (só `index.html`, `lib/`, `fotos/fotos.js`, `icons/` e
-`manifest.webmanifest`), então o Pages serve direto da branch, sem build:
+O site é estático (só `index.html`, `lib/`, `fotos/fotos.js`, `icons/`,
+`experimentos/` e `manifest.webmanifest`), então o Pages serve direto da branch, sem build:
 
 1. No GitHub, abra o repositório → **Settings** → **Pages**.
 2. Em **Build and deployment**, **Source**: *Deploy from a branch*.
