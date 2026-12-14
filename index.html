@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Foto World</title>
 <meta name="claude:search" content="Joguinho 3D em terceira pessoa: um boneco palito mal desenhado anda por corredores totalmente brancos de um museu, com contornos pretos tremidos como rabisco, vendo fotos penduradas em quadros. O jogador anda, vira, pula e abre cada foto em tela cheia. Dá para adicionar as próprias fotos, que viram quadros nas paredes. Parecido com uma galeria de arte ou acervo de fotos em estilo desenho à mão.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Foto World">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
@@ -18,7 +25,7 @@ canvas{display:block;position:fixed;inset:0;outline:none}
 .btn:hover{background:#f3f3f3}
 .btn:focus-visible{outline:3px dashed var(--ink);outline-offset:3px}
 #hud{position:fixed;top:12px;left:12px;font-size:24px;pointer-events:none;background:#fff;padding:2px 10px;border-radius:8px}
-#tools{position:fixed;top:12px;right:12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#tools{position:fixed;top:12px;right:12px;max-width:calc(100vw - 150px);display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 #camPanel{position:fixed;top:66px;right:12px;width:min(280px,calc(100vw - 24px));background:#fff;border:2.5px solid var(--ink);border-radius:15px 225px 15px 255px/255px 15px 225px 15px;padding:12px 16px;display:grid;gap:10px;font-size:17px}
 #camPanel label{display:grid;gap:2px}
 #camPanel .chk{display:flex;gap:8px;align-items:center;min-height:32px}
@@ -54,6 +61,7 @@ canvas{display:block;position:fixed;inset:0;outline:none}
   <input type="file" id="file" accept="image/*" multiple hidden>
   <button id="clear" class="btn" hidden>limpar</button>
   <button id="camBtn" class="btn">câmera</button>
+  <button id="fsBtn" class="btn" hidden>tela cheia</button>
 </div>
 <div id="camPanel" hidden>
   <label>sensibilidade do mouse <input type="range" id="sens" min="0.3" max="3" step="0.05"></label>
@@ -746,6 +754,13 @@ $('clear').addEventListener('click', e => {
   if (Date.now() - clearArm < 3000) { clearArm = 0; b.textContent = 'limpar'; clearUser(); return; }
   clearArm = Date.now(); b.textContent = 'tirar todas?'; setTimeout(() => { b.textContent = 'limpar'; }, 3000);
 });
+// tela cheia (Android e navegadores que deixam; no iPhone, use "Adicionar à Tela de Início")
+{
+  const fs = $('fsBtn'), standalone = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
+  fs.hidden = !(TOUCH && document.fullscreenEnabled && !standalone);
+  fs.onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => { }); };
+  document.addEventListener('fullscreenchange', () => { fs.textContent = document.fullscreenElement ? 'sair da tela cheia' : 'tela cheia'; });
+}
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files); });
 
