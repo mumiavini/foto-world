@@ -22,6 +22,8 @@ canvas{display:block;position:fixed;inset:0;outline:none}
 #toast{position:fixed;left:50%;top:70px;transform:translateX(-50%) rotate(-1deg);background:#fff;border:2px solid var(--ink);border-radius:15px 225px 15px 255px/255px 15px 225px 15px;padding:6px 16px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
 #toast.on{opacity:1}
 #hint{position:fixed;left:0;top:0;transform:translate(-50%,-100%) rotate(-1.5deg);background:#fff;border:2px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;padding:3px 12px;font-size:19px;pointer-events:none;white-space:nowrap}
+#cross{position:fixed;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border:2px solid var(--ink);border-radius:50%;background:#fff;pointer-events:none}
+#lockhint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%) rotate(.8deg);background:#fff;border:2px solid var(--ink);border-radius:15px 225px 15px 255px/255px 15px 225px 15px;padding:5px 16px;font-size:18px;pointer-events:none;white-space:nowrap}
 #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px;background:#fff}
 #viewer{position:fixed;inset:0;background:rgba(255,255,255,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px}
 #viewer figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:10px;max-width:100%;max-height:calc(100% - 120px)}
@@ -49,6 +51,8 @@ canvas{display:block;position:fixed;inset:0;outline:none}
 </div>
 <div id="toast"></div>
 <div id="hint" hidden></div>
+<div id="cross" hidden></div>
+<div id="lockhint" hidden></div>
 <div id="viewer" hidden>
   <figure><img id="vimg" alt=""><figcaption id="vcap"></figcaption></figure>
   <p class="soon">entrar na foto · em breve</p>
@@ -329,8 +333,8 @@ function signTex() {
   g.font = `104px ${FONT}`; g.fillText('meu acervo de fotos', 512, 110);
   g.strokeStyle = '#111'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(170, 182); g.quadraticCurveTo(512, 196, 860, 178); g.stroke();
   const lines = TOUCH
-    ? ['joystick: andar e virar', '⤒ pula · toque numa foto pra ver', 'arraste a tela pra olhar em volta', 'vire pra trás e entre no museu']
-    : ['↑ ↓ (W S) andar · ← → (A D) virar', 'espaço pula · E (ou clique) vê a foto', 'arraste o mouse pra olhar em volta', 'vire pra trás e entre no museu'];
+    ? ['joystick: andar', 'arraste a tela pra girar a câmera', '⤒ pula · toque numa foto pra ver', 'vire pra trás e entre no museu']
+    : ['clique na tela e use o mouse pra olhar', 'W A S D (ou setas) andar · shift corre', 'espaço pula · clique ou E vê a foto', 'Esc solta o mouse'];
   g.fillStyle = '#444'; g.font = `50px ${FONT}`; lines.forEach((s, i) => g.fillText(s, 512, 270 + i * 70));
   g.fillStyle = '#999'; g.font = `38px ${FONT}`; g.fillText('+ suas fotos: botão lá em cima', 512, 580);
   return canvasTex(c);
@@ -428,7 +432,8 @@ function buildWorld() {
     g.add(sketch([[new V3(-pb, py - ph2, .015), new V3(pb, py - ph2, .015)], [new V3(-pb, py + ph2, .015), new V3(pb, py + ph2, .015)], [new V3(-pb, py - ph2, .015), new V3(-pb, py + ph2, .015)], [new V3(pb, py - ph2, .015), new V3(pb, py + ph2, .015)]], INK, .008));
     world.add(g);
     const fr = { ph, n: idx + 1, pos: new V3(c.x, FRAME_Y, c.z).addScaledVector(n, .05), normal: n, top: h / 2 + o };
-    photo.userData.frame = fr; frames.push(fr); pickables.push(photo);
+    const pick = new T.Mesh(new T.PlaneGeometry(w + .7, h + .9), WHITE); pick.visible = false; pick.position.set(0, -.1, .03); g.add(pick);
+    pick.userData.frame = fr; frames.push(fr); pickables.push(pick);
   });
 }
 function rebuild() {
@@ -472,7 +477,7 @@ const P = { pos: new V3(-1.2 * C, 0, 0), heading: -Math.PI / 2, v: 0, vy: 0, pha
 
 /* ---------- controles ---------- */
 const K = {}, pressed = {}, joy = { x: 0, y: 0 };
-const KEYMAP = { ArrowUp: 'fwd', KeyW: 'fwd', ArrowDown: 'back', KeyS: 'back', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'jump', KeyE: 'act', Enter: 'act' };
+const KEYMAP = { ArrowUp: 'fwd', KeyW: 'fwd', ArrowDown: 'back', KeyS: 'back', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'jump', KeyE: 'act', Enter: 'act', ShiftLeft: 'run', ShiftRight: 'run' };
 addEventListener('keydown', e => {
   if (!viewer.hidden) { if (['Escape', 'KeyE', 'Enter', 'Space', 'ArrowDown', 'KeyS'].includes(e.code)) { e.preventDefault(); closeViewer(); } return; }
   const k = KEYMAP[e.code]; if (!k) return;
@@ -483,7 +488,11 @@ addEventListener('blur', () => { for (const k in K) K[k] = false; });
 
 document.querySelectorAll('#btns button').forEach(b => {
   const k = b.dataset.k;
-  b.addEventListener('pointerdown', e => { e.preventDefault(); if (!viewer.hidden) { closeViewer(); return; } pressed[k] = true; K[k] = true; b.classList.add('on'); });
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault(); if (!viewer.hidden) { closeViewer(); return; }
+    if (k === 'act' && (aimed || near)) { openViewer(aimed || near); return; }
+    pressed[k] = true; K[k] = true; b.classList.add('on');
+  });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => b.addEventListener(t, () => { K[k] = false; b.classList.remove('on'); }));
   b.addEventListener('contextmenu', e => e.preventDefault());
 });
@@ -500,42 +509,71 @@ document.querySelectorAll('#btns button').forEach(b => {
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
 }
 
-// arrastar = olhar em volta; clique curto = ver foto
-let camOff = 0, camPitch = 0, drag = null, lastDrag = 0, camDist = innerWidth < innerHeight ? 4.2 : 3.4;
-const cvs = renderer.domElement, ray = new T.Raycaster();
-cvs.addEventListener('pointerdown', e => { drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() }; cvs.setPointerCapture(e.pointerId); });
+/* câmera: mouse preso na tela (pointer lock); se o navegador não deixar, arrasta */
+const cam = { yaw: -Math.PI / 2, pitch: .3, dist: innerWidth < innerHeight ? 4.4 : 3.6, cur: 3.6, last: -1e9 };
+const SENS = .0024;
+let locked = false, lockFailed = false, drag = null, aimed = null;
+const cvs = renderer.domElement, ray = new T.Raycaster(), cross = $('cross'), lockHint = $('lockhint');
+function look(dx, dy) { cam.yaw -= dx * SENS; cam.pitch = Math.max(-.3, Math.min(1.2, cam.pitch + dy * SENS)); cam.last = performance.now(); }
+function lockUi() {
+  cross.hidden = !locked || !viewer.hidden;
+  lockHint.hidden = TOUCH || locked || !viewer.hidden;
+  lockHint.textContent = lockFailed ? 'arraste o mouse pra girar a câmera' : 'clique na tela pra controlar a câmera com o mouse';
+}
+function requestLock() {
+  if (TOUCH || lockFailed || locked || !cvs.requestPointerLock) { if (!cvs.requestPointerLock) { lockFailed = true; lockUi(); } return; }
+  try { const r = cvs.requestPointerLock(); if (r && r.catch) r.catch(() => { lockFailed = true; lockUi(); }); }
+  catch { lockFailed = true; lockUi(); }
+}
+document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cvs; lockUi(); });
+document.addEventListener('pointerlockerror', () => { lockFailed = true; lockUi(); });
+// ignora saltos absurdos (bug conhecido de alguns navegadores com o mouse preso)
+document.addEventListener('mousemove', e => { if (locked && Math.abs(e.movementX) < 250 && Math.abs(e.movementY) < 250) look(e.movementX, e.movementY); });
+
+function frameAt(x, y) {
+  ray.setFromCamera(new T.Vector2(x / innerWidth * 2 - 1, -y / innerHeight * 2 + 1), camera); ray.far = 12;
+  const hit = ray.intersectObjects([wallMesh, ...pickables], false)[0];
+  return hit && hit.object.userData.frame || null;
+}
+cvs.addEventListener('pointerdown', e => {
+  if (locked) { if (e.button === 0 && aimed) openViewer(aimed); return; }
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() };
+  cvs.setPointerCapture(e.pointerId);
+});
 cvs.addEventListener('pointermove', e => {
-  if (!drag || e.pointerId !== drag.id) return;
-  camOff -= (e.clientX - drag.x) * .006; camPitch = Math.max(-.8, Math.min(1, camPitch + (e.clientY - drag.y) * .004));
-  drag.x = e.clientX; drag.y = e.clientY; lastDrag = performance.now();
+  if (locked || !drag || e.pointerId !== drag.id) return;
+  const k = e.pointerType === 'touch' ? 1.5 : 1.2;
+  look((e.clientX - drag.x) * k, (e.clientY - drag.y) * k);
+  drag.x = e.clientX; drag.y = e.clientY;
 });
 cvs.addEventListener('pointerup', e => {
   if (!drag || e.pointerId !== drag.id) return;
   const click = Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 8 && performance.now() - drag.t < 500;
   drag = null;
-  if (click && viewer.hidden) {
-    ray.setFromCamera(new T.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera); ray.far = 14;
-    const hit = ray.intersectObjects([wallMesh, ...pickables], false)[0];
-    if (hit && hit.object.userData.frame) openViewer(hit.object.userData.frame);
-  }
+  if (!click || !viewer.hidden) return;
+  const f = frameAt(e.clientX, e.clientY);
+  if (f) openViewer(f); else requestLock();
 });
 cvs.addEventListener('pointercancel', () => { drag = null; });
-cvs.addEventListener('wheel', e => { e.preventDefault(); camDist = Math.max(1.6, Math.min(5.5, camDist + e.deltaY * .003)); }, { passive: false });
+cvs.addEventListener('wheel', e => { e.preventDefault(); cam.dist = Math.max(1.8, Math.min(6, cam.dist + e.deltaY * .003)); }, { passive: false });
 
 function openViewer(f) {
   const ph = f.ph;
   if (!ph.url) ph.url = ph.thumb.toDataURL('image/jpeg', .92);
   vimg.src = ph.url; vcap.textContent = `n.º ${f.n} · ${ph.user ? ph.name : 'exemplo: ' + ph.name}`;
   viewer.hidden = false; hintEl.hidden = true; for (const k in K) K[k] = false;
+  if (locked) document.exitPointerLock();
+  lockUi();
   $('vclose').focus({ preventScroll: true });
 }
-function closeViewer() { viewer.hidden = true; }
+function closeViewer() { viewer.hidden = true; lockUi(); }
 $('vclose').onclick = closeViewer;
 viewer.addEventListener('click', e => { if (e.target === viewer) closeViewer(); });
 
 /* ---------- jogo ---------- */
-let near = null, time = 0, tickN = -1, place = '';
-const camPos = new V3(), camLook = new V3(), tmp = new V3();
+let near = null, time = 0, tickN = -1, place = '', jumpBuf = 0;
+const vel = new V3(), follow = new V3(), camPos = new V3(), camLook = new V3(), tmp = new V3();
+const angLerp = (a, b, t) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return a + d * t; };
 
 function free(x, z) {
   for (let a = 0; a < 8; a++) if (!isFloor(x + Math.cos(a * Math.PI / 4) * RAD, z + Math.sin(a * Math.PI / 4) * RAD)) return false;
@@ -543,64 +581,81 @@ function free(x, z) {
 }
 
 function update(dt) {
-  const open = !viewer.hidden;
-  const fwd = open ? 0 : Math.max(-1, Math.min(1, (K.fwd ? 1 : 0) - (K.back ? 1 : 0) + joy.y));
-  const turn = open ? 0 : Math.max(-1, Math.min(1, (K.left ? 1 : 0) - (K.right ? 1 : 0) - joy.x));
-  P.heading += turn * TURN * dt;
-  const target = fwd * (fwd < 0 ? SPEED * .55 : SPEED);
-  const ground = P.pos.y <= 0;
-  P.v += (target - P.v) * Math.min(1, dt * (ground ? 10 : 4));
-  const dx = Math.sin(P.heading) * P.v * dt, dz = Math.cos(P.heading) * P.v * dt;
-  if (free(P.pos.x + dx, P.pos.z)) P.pos.x += dx;
-  if (free(P.pos.x, P.pos.z + dz)) P.pos.z += dz;
-  if (!open && pressed.jump && ground) P.vy = JUMP;
-  P.vy -= GRAV * dt; P.pos.y += P.vy * dt; if (P.pos.y <= 0) { P.pos.y = 0; P.vy = 0; }
-  P.phase += Math.abs(P.v) * dt * 3.2;
+  const open = !viewer.hidden, now = performance.now();
+  // entrada relativa à câmera: W vai pra onde a câmera olha
+  const ix = open ? 0 : (K.right ? 1 : 0) - (K.left ? 1 : 0) + joy.x;
+  const iz = open ? 0 : (K.fwd ? 1 : 0) - (K.back ? 1 : 0) + joy.y;
+  const mag = Math.min(1, Math.hypot(ix, iz));
+  const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw);
+  let mx = fx * iz - fz * ix, mz = fz * iz + fx * ix; const ml = Math.hypot(mx, mz);
+  if (ml > 0) { mx = mx / ml * mag; mz = mz / ml * mag; }
+  const ground = P.pos.y <= 0, sp = SPEED * (K.run ? 1.7 : 1);
+  const acc = ground ? (ml > 0 ? 11 : 15) : 3.5;
+  vel.x += (mx * sp - vel.x) * Math.min(1, dt * acc); vel.z += (mz * sp - vel.z) * Math.min(1, dt * acc);
+  if (free(P.pos.x + vel.x * dt, P.pos.z)) P.pos.x += vel.x * dt; else vel.x *= .2;
+  if (free(P.pos.x, P.pos.z + vel.z * dt)) P.pos.z += vel.z * dt; else vel.z *= .2;
+  P.v = Math.hypot(vel.x, vel.z);
+  if (ml > .05) P.heading = angLerp(P.heading, Math.atan2(mx, mz), 1 - Math.exp(-dt * 14));
 
-  // quadro mais perto, na frente do boneco
+  if (pressed.jump) jumpBuf = .15; else jumpBuf -= dt;
+  if (!open && jumpBuf > 0 && ground) { P.vy = JUMP; jumpBuf = 0; }
+  P.vy -= GRAV * dt; P.pos.y += P.vy * dt; if (P.pos.y <= 0) { P.pos.y = 0; P.vy = 0; }
+  P.phase += P.v * dt * 3.2;
+
+  // no celular a câmera vai voltando devagar pra trás do boneco
+  if (TOUCH && P.v > .5 && now - cam.last > 1200) cam.yaw = angLerp(cam.yaw, P.heading, dt * .8);
+
+  // câmera por cima do ombro, segue o mouse na hora
+  follow.lerp(P.pos, 1 - Math.exp(-dt * 16));
+  const rx = -Math.cos(cam.yaw), rz = Math.sin(cam.yaw), sh = .55;
+  const head = tmp.set(follow.x, 1.15 + follow.y * .6, follow.z);
+  camLook.set(head.x + rx * sh, head.y, head.z + rz * sh);
+  const cp = Math.cos(cam.pitch), spch = Math.sin(cam.pitch);
+  const dir = new V3(-fx * cp, spch, -fz * cp).normalize();
+  // não atravessa parede nem passa do topo
+  const maxUp = (WH - .25 - camLook.y) / Math.max(.01, dir.y);
+  let want = Math.min(cam.dist, dir.y > 0 ? maxUp : cam.dist);
+  ray.set(camLook, dir); ray.far = want + .3;
+  const hit = ray.intersectObject(wallMesh, false)[0];
+  if (hit) want = Math.max(.35, hit.distance - .3);
+  cam.cur = want < cam.cur ? want : cam.cur + (want - cam.cur) * Math.min(1, dt * 5);
+  camPos.copy(camLook).addScaledVector(dir, cam.cur);
+  camPos.y = Math.max(.25, camPos.y);
+  camera.position.copy(camPos); { const ap = cam.pitch * .45 - .03 + (camera.aspect < 1 ? .17 : 0), ca = Math.cos(ap); camera.lookAt(camPos.x + fx * ca, camPos.y - Math.sin(ap), camPos.z + fz * ca); }
+  P.rig.root.visible = cam.cur > .9;
+
+  // o que dá pra ver: a mira (mouse preso) ou o quadro mais perto na frente do boneco
+  aimed = locked && !open ? frameAt(innerWidth / 2, innerHeight / 2) : null;
   near = null; let best = 2.8;
-  const fv = new V3(Math.sin(P.heading), 0, Math.cos(P.heading));
+  const hv = new V3(Math.sin(P.heading), 0, Math.cos(P.heading));
   for (const f of frames) {
     tmp.set(P.pos.x - f.pos.x, 0, P.pos.z - f.pos.z);
     const d = tmp.length(); if (d > best || tmp.dot(f.normal) < .3) continue;
-    if (-tmp.dot(fv) / d < .25) continue;
+    if (-tmp.dot(hv) / d < .1 && -tmp.dot(new V3(fx, 0, fz)) / d < .3) continue;
     best = d; near = f;
   }
-  if (!open && pressed.act && near) openViewer(near);
+  if (!open && pressed.act && (aimed || near)) openViewer(aimed || near);
   for (const k in pressed) pressed[k] = false;
-
-  // câmera: volta pra trás do boneco quando ele anda
-  if (Math.abs(P.v) > .5 && performance.now() - lastDrag > 900) { camOff *= 1 - Math.min(1, dt * 1.6); camPitch *= 1 - Math.min(1, dt * 1.2); }
-  const yaw = P.heading + camOff;
-  camLook.set(P.pos.x, P.pos.y * .5 + 1.05, P.pos.z);
-  const want = new V3(P.pos.x - Math.sin(yaw) * camDist, 1.85 + camPitch * 1.1 + P.pos.y * .3, P.pos.z - Math.cos(yaw) * camDist);
-  want.y = Math.min(want.y, WH - .25);
-  const dir = want.clone().sub(camLook), len = dir.length(); dir.normalize();
-  ray.set(camLook, dir); ray.far = len + .3;
-  const hit = ray.intersectObject(wallMesh, false)[0];
-  if (hit) want.copy(camLook).addScaledVector(dir, Math.max(.3, hit.distance - .3));
-  camPos.lerp(want, hit ? 1 : 1 - Math.exp(-dt * 9));
-  camera.position.copy(camPos); camera.lookAt(camLook);
 
   const nm = placeName(P.pos.x, P.pos.z); if (nm !== place) { place = nm; hud.textContent = nm; }
 }
 
 function animate() {
-  const r = P.rig, m = Math.min(1, Math.abs(P.v) / SPEED), air = P.pos.y > .01, ph = P.phase, dirS = Math.sign(P.v) || 1;
+  const r = P.rig, m = Math.min(1, P.v / SPEED), air = P.pos.y > .01, ph = P.phase;
   r.root.position.copy(P.pos); r.root.rotation.y = P.heading;
   r.shadow.position.set(P.pos.x, .012, P.pos.z); const sc = Math.max(.4, 1 - P.pos.y / 2); r.shadow.scale.set(sc, sc, sc);
   r.body.position.y = air ? 0 : -Math.abs(Math.sin(ph)) * .035 * m + Math.sin(time * 2.2) * .006 * (1 - m);
   r.legs.forEach(({ L, knee }, s) => {
     if (air) { L.rotation.x = s ? .5 : -.9; knee.rotation.x = s ? 1.3 : .6; return; }
-    L.rotation.x = Math.sin(ph + s * Math.PI) * .6 * m * dirS;
-    knee.rotation.x = Math.max(0, Math.sin(ph + s * Math.PI + 1.2 * dirS)) * 1.1 * m;
+    L.rotation.x = Math.sin(ph + s * Math.PI) * .6 * m;
+    knee.rotation.x = Math.max(0, Math.sin(ph + s * Math.PI + 1.2)) * 1.1 * m;
   });
   r.arms.forEach(({ S, E, s }, i) => {
     if (air) { S.rotation.set(-.3, 0, s * 2.5); E.rotation.x = -.3; return; }
-    S.rotation.set(-Math.sin(ph + i * Math.PI) * .75 * m * dirS, 0, s * (.2 + Math.sin(time * 1.7 + i) * .04 * (1 - m)));
+    S.rotation.set(-Math.sin(ph + i * Math.PI) * .75 * m, 0, s * (.2 + Math.sin(time * 1.7 + i) * .04 * (1 - m)));
     E.rotation.x = -(.25 + .45 * m);
   });
-  r.hip.rotation.x = .08 * m * dirS;
+  r.hip.rotation.x = .08 * m + (P.v > SPEED * 1.2 ? .1 : 0);
 }
 
 function jitterRig() {
@@ -610,11 +665,12 @@ function jitterRig() {
 }
 
 function updateHint() {
-  if (!near || !viewer.hidden) { hintEl.hidden = true; return; }
-  tmp.copy(near.pos).setY(FRAME_Y + near.top + .15).project(camera);
+  const f = aimed || near;
+  if (!f || !viewer.hidden) { hintEl.hidden = true; return; }
+  tmp.copy(f.pos).setY(FRAME_Y + f.top + .15).project(camera);
   if (tmp.z > 1) { hintEl.hidden = true; return; }
   hintEl.hidden = false;
-  hintEl.textContent = TOUCH ? 'toque na foto · ver' : 'E · ver foto';
+  hintEl.textContent = TOUCH ? 'toque na foto · ver' : aimed ? 'clique · ver foto' : 'E · ver foto';
   hintEl.style.left = (tmp.x * .5 + .5) * innerWidth + 'px'; hintEl.style.top = (-tmp.y * .5 + .5) * innerHeight + 'px';
 }
 
@@ -646,7 +702,7 @@ addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer?.files?.l
   try { await Promise.race([document.fonts.load(`40px "Patrick Hand"`), new Promise(r => setTimeout(r, 1800))]); } catch { }
   P.rig = makePlayer();
   buildWorld();
-  camPos.set(P.pos.x - Math.sin(P.heading) * camDist, 1.85, P.pos.z - Math.cos(P.heading) * camDist);
+  follow.copy(P.pos); lockUi();
   $('loading').remove();
   requestAnimationFrame(loop);
   loadSaved();
