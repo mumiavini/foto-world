@@ -58,6 +58,19 @@ lá dentro e pode usar. Qual item cada foto dá fica no campo `"achado"` de
 {"arquivo": "alpsee.jpg", "titulo": "barco", "lugar": "Alpsee", "achado": "barco"}
 ```
 
+No experimento **mundo à mão**, cada foto foi montada à mão: os elementos
+(cervos, árvores, barcos, golfinhos, pedras) foram contornados um por um e
+viram recortes de papel de pé no chão, na frente de um fundo sem eles. O
+roteiro de cada mundo fica em `fotos/mundos-a-mao.json` (contornos,
+horizonte, campo de visão, distância do fundo, tipo de chão, cópias pra
+espalhar). Depois de mexer nele, rode:
+
+```bash
+pip install opencv-python-headless pillow numpy
+python3 tools/gerar_mundos.py            # gera fotos/mundos.js
+python3 tools/gerar_mundos.py --previa D  # e salva prévias dos recortes na pasta D
+```
+
 No experimento **mundo da foto**, o campo `"chao": "agua"` faz o chão de
 dentro da foto virar água (com ondinhas, e o boneco entra com água pela
 cintura); sem ele, o chão é terra.
