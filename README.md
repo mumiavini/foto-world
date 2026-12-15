@@ -58,13 +58,89 @@ python3 tools/gerar_fotos.py
 
 O museu cresce sozinho conforme o número de fotos.
 
+No experimento **achados**, cada foto esconde um item que o boneco acha
+lá dentro e pode usar. Qual item cada foto dá fica no campo `"achado"` de
+`fotos/lista.json`, por exemplo:
+
+```json
+{"arquivo": "alpsee.jpg", "titulo": "barco", "lugar": "Alpsee", "achado": "barco"}
+```
+
+No experimento **mundo à mão**, cada foto foi montada à mão: os elementos
+(cervos, árvores, barcos, golfinhos, pedras) foram contornados um por um e
+viram recortes de papel de pé no chão, na frente de um fundo sem eles. O
+roteiro de cada mundo fica em `fotos/mundos-a-mao.json` (contornos,
+horizonte, campo de visão, distância do fundo, tipo de chão, cópias pra
+espalhar). Depois de mexer nele, rode:
+
+```bash
+pip install opencv-python-headless pillow numpy
+python3 tools/gerar_mundos.py            # gera fotos/mundos.js
+python3 tools/gerar_mundos.py --previa D  # e salva prévias dos recortes na pasta D
+```
+
+No experimento **mundo da foto**, o campo `"chao": "agua"` faz o chão de
+dentro da foto virar água (com ondinhas, e o boneco entra com água pela
+cintura); sem ele, o chão é terra.
+
+Itens que já existem: `chifres`, `folhas` (coroa de folhas), `rabinho`,
+`coroaReal`, `flor`, `lanterna`, `barco` (barquinho com remo), `capitao`
+(chapéu de capitão), `luneta` e `barbatana`. Foto sem `"achado"` não
+esconde nada; um item novo precisa ser desenhado no código. Depois de
+mexer na lista, rode `python3 tools/gerar_fotos.py`. Só dá pra entrar (e
+achar) nas fotos que têm mapa de profundidade (veja abaixo).
+
+Pro experimento **entrar na foto**, cada foto também tem um mapa de
+profundidade (o quão longe está cada ponto), calculado por um modelo de IA
+(Depth Anything V2, versão small, licença Apache-2.0) e guardado em
+`fotos/profundidade.js`. Depois de adicionar fotos, rode também:
+
+```bash
+pip install onnxruntime pillow numpy
+python3 tools/gerar_profundidade.py   # na primeira vez baixa o modelo (~100 MB)
+```
+
 Dentro do jogo também dá pra pendurar fotos pelo botão **+ suas fotos** (ou
 arrastando arquivos pra janela). Essas ficam guardadas só naquele navegador.
 
+## Testar ideias sem estragar a versão principal
+
+O jogo da raiz (`index.html`) é a versão principal. Cada ideia nova pode virar
+um **experimento**: uma cópia do jogo numa pasta própria, que o Pages publica
+junto, cada um com o seu link. Dentro do jogo, o botão **versões** abre as abas
+pra pular de uma versão pra outra (ele só aparece quando existe algum
+experimento; dentro de um experimento, o botão mostra o nome dele, tracejado).
+
+```bash
+# cria experimentos/salas-tematicas/ a partir da versão principal
+python3 tools/experimentos.py novo salas-tematicas "uma sala por país"
+
+# ou a partir de outro experimento
+python3 tools/experimentos.py novo salas-com-som "salas + passos" --de salas-tematicas
+
+python3 tools/experimentos.py lista
+python3 tools/experimentos.py promover salas-tematicas   # vira a versão principal
+python3 tools/experimentos.py remover salas-tematicas
+```
+
+- Cada experimento fica em
+  `https://mumiavini.github.io/foto-world/experimentos/<pasta>/`.
+- Pra mexer num experimento, edite só o `experimentos/<pasta>/index.html`
+  dele; a versão principal não muda.
+- Os experimentos usam as mesmas `lib/`, `fotos/` e `icons/` da raiz, então
+  as fotos não ficam duplicadas.
+- A lista do menu fica em `experimentos/experimentos.js`, e o menu em si em
+  `lib/versoes.js` (compartilhado: mudar ele muda o menu de todas as versões).
+- As fotos que você pendura com **+ suas fotos** e o ajuste da câmera ficam
+  guardados no navegador e valem pra todas as versões. Se um experimento mudar
+  o jeito de guardar isso, troque o nome usado (`foto-world`,
+  `foto-world-cam`) nele, pra não bagunçar a principal.
+- Só a versão principal abre como app pela Tela de Início.
+
 ## Publicar no GitHub Pages
 
-O site é estático (só `index.html`, `lib/`, `fotos/fotos.js`, `icons/` e
-`manifest.webmanifest`), então o Pages serve direto da branch, sem build:
+O site é estático (só `index.html`, `lib/`, `fotos/fotos.js`, `icons/`,
+`experimentos/` e `manifest.webmanifest`), então o Pages serve direto da branch, sem build:
 
 1. No GitHub, abra o repositório → **Settings** → **Pages**.
 2. Em **Build and deployment**, **Source**: *Deploy from a branch*.

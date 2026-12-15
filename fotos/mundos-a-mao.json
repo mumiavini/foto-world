@@ -1,0 +1,316 @@
+{
+  "_como": "Mundo de cada foto, montado à mão (experimento 'mundo à mão'). Coordenadas em % da foto (x da esquerda, y de cima). horizonte: altura (em %) da linha do horizonte; abaixo dela é chão. fundo: a que distância (m) fica o fundo em volta. cada elemento: contorno à mão (poligono) e como recortar (recorte: 'grabcut' = pela cor, a partir do contorno; 'escuro' = o que é escuro dentro do contorno; 'poligono' = o contorno exato). chao_projetado: false = o chão usa só o pedaço repetido (sem projetar a foto nele). O elemento fica de pé no chão na distância que o pé dele na foto indica; 'distancia'/'altura' em metros fixam isso à mão. 'solido' = raio (m) que bloqueia o boneco. 'copias' = quantas cópias espalhar pelo mundo, fora do que a foto mostra. Rode: python3 tools/gerar_mundos.py campo: o campo de visão da foto em graus (teleobjetiva ~25-35, paisagem ~50-60); altura_camera: de que altura (m) a foto foi tirada. lados: o que aparece pros lados em volta ('original' = a foto como é, espelhada; 'fundo' = a foto sem os elementos). Sem isso: 'fundo' na água, 'original' no resto.",
+  "Red Deers I": {
+    "horizonte": 65,
+    "fundo": 28,
+    "chao": "terra",
+    "ceu": [
+      "#1c2a24",
+      "#3c4d3f"
+    ],
+    "elementos": [
+      {
+        "nome": "cervo",
+        "assunto": true,
+        "recorte": "grabcut",
+        "solido": 0.8,
+        "anim": "respira",
+        "poligono": [ [   49,   84 ], [   52,   81 ], [   56,   79 ], [   58,   75 ], [   60,   72 ], [   66,   71 ], [   75,   70 ], [   83,   70 ], [   86,   72 ], [   88,   75 ], [   87,   80 ], [   85,   84 ], [   86,   90 ], [   84,   91 ], [   82,   86 ], [   78,   82 ], [   73,   83 ], [   71,   90 ], [   69,   91 ], [   69,   85 ], [   65,   83 ], [   60,   83 ], [   57,   85 ], [   54,   90 ], [   51,   91 ], [   49,   88 ]]
+      },
+      {
+        "nome": "tronco",
+        "recorte": "poligono",
+        "solido": 0.5,
+        "copias": 9,
+        "poligono": [ [   19,   88 ], [   21,   72 ], [   22,   58 ], [   23,   48 ], [   26,   44 ], [   29,   45 ], [   30,   52 ], [   30,   62 ], [   29,   74 ], [   31,   88 ]]
+      }
+    ],
+    "campo": 35
+  },
+  "Red Deers II": {
+    "horizonte": 66,
+    "fundo": 28,
+    "chao": "terra",
+    "ceu": [
+      "#1a2722",
+      "#36473b"
+    ],
+    "elementos": [
+      {
+        "nome": "cervo em pé",
+        "assunto": true,
+        "recorte": "grabcut",
+        "solido": 0.7,
+        "anim": "respira",
+        "poligono": [ [   78.5,   70 ], [   80,   69.5 ], [   85,   69.5 ], [   87,   68 ], [   87.5,   65 ], [   88.5,   62.5 ], [   90.5,   62.5 ], [   91.5,   65 ], [   90.5,   68 ], [   90,   71 ], [   90,   76 ], [   89,   80 ], [   88.5,   84.5 ], [   87,   84.5 ], [   86.5,   78 ], [   83,   77 ], [   82,   84.5 ], [   80.5,   84.5 ], [   80,   78 ], [   78.5,   76 ]]
+      },
+      {
+        "nome": "cervo deitado",
+        "recorte": "grabcut",
+        "solido": 0.7,
+        "anim": "respira",
+        "poligono": [ [   35,   82 ], [   36,   79 ], [   38,   77 ], [   40,   76.5 ], [   41,   78 ], [   42,   80 ], [   45,   81 ], [   48,   80.5 ], [   51,   81.5 ], [   53,   83 ], [   53.5,   85.5 ], [   50,   86.5 ], [   42,   86.5 ], [   38,   86 ], [   36,   84.5 ]]
+      },
+      {
+        "nome": "tronco",
+        "recorte": "poligono",
+        "solido": 0.5,
+        "copias": 9,
+        "poligono": [ [   18,   92 ], [   20,   80 ], [   22,   65 ], [   24,   50 ], [   25,   40 ], [   29,   40 ], [   31,   50 ], [   30,   65 ], [   32,   80 ], [   34,   92 ]]
+      }
+    ],
+    "campo": 35
+  },
+  "Red Deers III": {
+    "horizonte": 65,
+    "fundo": 28,
+    "chao": "terra",
+    "ceu": [
+      "#1c2a22",
+      "#3e4f3d"
+    ],
+    "elementos": [
+      {
+        "nome": "cervo da frente",
+        "assunto": true,
+        "recorte": "grabcut",
+        "solido": 0.6,
+        "anim": "respira",
+        "poligono": [ [   25,   60.5 ], [   26.5,   61.5 ], [   28,   61.6 ], [   30.5,   61 ], [   32.5,   60.3 ], [   31.5,   62.5 ], [   30.5,   64.5 ], [   30.5,   67.5 ], [   32,   69.5 ], [   36,   69 ], [   40,   68.7 ], [   42.5,   69.3 ], [   43.6,   71 ], [   43.5,   74.5 ], [   41,   76 ], [   38,   76.5 ], [   36.5,   78 ], [   36,   87.5 ], [   34.8,   87.5 ], [   34.2,   80 ], [   33,   80 ], [   32.4,   87.6 ], [   30.8,   87.6 ], [   30,   80 ], [   28.5,   76 ], [   28,   70 ], [   28.2,   66 ], [   26.5,   64 ], [   25.8,   62 ]]
+      },
+      {
+        "nome": "cervos",
+        "recorte": "grabcut",
+        "solido": 1.2,
+        "anim": "respira",
+        "poligono": [ [   66,   71 ], [   67.5,   69.5 ], [   70,   69 ], [   73,   69.3 ], [   76,   69.5 ], [   79,   70 ], [   81,   68.5 ], [   81.2,   66.2 ], [   83,   67.5 ], [   85,   66.5 ], [   86,   68.5 ], [   90,   69.5 ], [   95,   70 ], [   98.5,   71 ], [   99.5,   74 ], [   99,   78 ], [   97,   80 ], [   96.5,   85 ], [   94.5,   85 ], [   93.5,   79 ], [   88,   79 ], [   84,   78.5 ], [   82.5,   85 ], [   80.5,   85 ], [   80,   79 ], [   77,   78 ], [   73,   77 ], [   70,   76.5 ], [   67.5,   75 ], [   66.5,   73 ]]
+      },
+      {
+        "nome": "tronco inclinado",
+        "recorte": "poligono",
+        "solido": 0.5,
+        "poligono": [ [   19,   18 ], [   23,   17 ], [   35,   35 ], [   45,   52 ], [   52,   66 ], [   58,   80 ], [   60,   88 ], [   54,   88 ], [   48,   72 ], [   40,   57 ], [   30,   40 ], [   20,   25 ]]
+      },
+      {
+        "nome": "tronco",
+        "recorte": "poligono",
+        "solido": 0.5,
+        "copias": 9,
+        "poligono": [ [   8,   88 ], [   10,   60 ], [   9,   40 ], [   12,   30 ], [   16,   30 ], [   18,   45 ], [   20,   60 ], [   21,   88 ]]
+      }
+    ],
+    "campo": 35
+  },
+  "Wandering Horizons V": {
+    "horizonte": 60,
+    "fundo": 80,
+    "chao": "terra",
+    "chao_recorte": [
+      5,
+      75,
+      25,
+      95
+    ],
+    "elementos": [
+      {
+        "nome": "árvores da esquerda",
+        "recorte": "grabcut",
+        "solido": 0.9,
+        "copias": 9,
+        "poligono": [ [   0,   100 ], [   0,   48 ], [   5,   46 ], [   12,   48 ], [   18,   52 ], [   22,   56 ], [   25,   62 ], [   28,   68 ], [   30,   75 ], [   30,   100 ]],
+        "distancia": 7
+      },
+      {
+        "nome": "árvores do meio",
+        "recorte": "grabcut",
+        "solido": 0.9,
+        "copias": 4,
+        "poligono": [ [   28,   100 ], [   30,   72 ], [   36,   66 ], [   42,   64 ], [   50,   64 ], [   56,   68 ], [   56,   100 ]],
+        "distancia": 11
+      },
+      {
+        "nome": "árvores da direita",
+        "assunto": true,
+        "recorte": "grabcut",
+        "solido": 0.9,
+        "copias": 4,
+        "poligono": [ [   55,   100 ], [   56,   70 ], [   60,   64 ], [   66,   60 ], [   72,   60 ], [   80,   58 ], [   88,   60 ], [   95,   58 ], [   100,   60 ], [   100,   100 ]],
+        "distancia": 8
+      }
+    ],
+    "chao_projetado": false,
+    "campo": 55
+  },
+  "tú y yo": {
+    "horizonte": 5,
+    "fundo": 30,
+    "chao": "terra",
+    "chao_recorte": [
+      5,
+      5,
+      95,
+      35
+    ],
+    "ceu": [
+      "#b9c6c4",
+      "#e8ede9"
+    ],
+    "elementos": [
+      {
+        "nome": "cervo",
+        "recorte": "grabcut",
+        "solido": 0.5,
+        "anim": "respira",
+        "poligono": [ [   14,   56 ], [   18,   55 ], [   22,   60 ], [   26,   60 ], [   30,   57 ], [   35,   55 ], [   39,   56 ], [   36,   60 ], [   32,   63 ], [   30,   70 ], [   28,   74 ], [   24,   74 ], [   22,   70 ], [   20,   63 ], [   16,   60 ]]
+      },
+      {
+        "nome": "cervo de chifre",
+        "assunto": true,
+        "recorte": "grabcut",
+        "solido": 0.7,
+        "anim": "respira",
+        "poligono": [ [   53,   45 ], [   55,   44 ], [   60,   48 ], [   64,   50 ], [   65,   40 ], [   67,   37 ], [   69,   40 ], [   68,   47 ], [   72,   45 ], [   76,   44 ], [   79,   45 ], [   75,   49 ], [   72,   53 ], [   71,   58 ], [   70,   65 ], [   68,   74 ], [   64,   77 ], [   45,   77 ], [   37,   74 ], [   38,   68 ], [   45,   66 ], [   55,   65 ], [   60,   63 ], [   57,   59 ], [   58,   54 ], [   56,   50 ]]
+      },
+      {
+        "nome": "cervo da direita",
+        "recorte": "grabcut",
+        "solido": 0.5,
+        "poligono": [ [   77,   66 ], [   82,   62 ], [   90,   61 ], [   97,   60 ], [   100,   62 ], [   100,   70 ], [   90,   70 ], [   80,   70 ]]
+      }
+    ],
+    "campo": 25,
+    "altura_camera": 2.5
+  },
+  "Morro Camapuã": {
+    "horizonte": 51,
+    "fundo": 18,
+    "chao": "agua",
+    "chao_recorte": [
+      20,
+      73,
+      80,
+      80
+    ],
+    "ceu": [
+      "#1d2a12",
+      "#4b5a2c"
+    ],
+    "elementos": [
+      {
+        "nome": "pedra grande",
+        "recorte": "grabcut",
+        "solido": 1.6,
+        "copias": 4,
+        "poligono": [ [   0,   28 ], [   8,   30 ], [   15,   34 ], [   22,   38 ], [   27,   42 ], [   30,   48 ], [   32,   55 ], [   32,   65 ], [   31,   72 ], [   25,   75 ], [   0,   75 ]]
+      },
+      {
+        "nome": "cachoeira",
+        "assunto": true,
+        "recorte": "poligono",
+        "solido": 1.4,
+        "poligono": [ [   36,   72 ], [   36,   55 ], [   38,   48 ], [   45,   44 ], [   52,   42 ], [   58,   43 ], [   61,   48 ], [   62,   60 ], [   60,   72 ]]
+      },
+      {
+        "nome": "pedras da direita",
+        "recorte": "grabcut",
+        "solido": 1.8,
+        "poligono": [ [   62,   72 ], [   63,   55 ], [   66,   45 ], [   72,   40 ], [   80,   35 ], [   90,   33 ], [   100,   30 ], [   100,   75 ], [   80,   74 ]]
+      },
+      {
+        "nome": "pedra do meio",
+        "recorte": "grabcut",
+        "solido": 0.7,
+        "copias": 5,
+        "poligono": [ [   22,   92 ], [   23,   85 ], [   30,   82 ], [   40,   81 ], [   50,   82 ], [   55,   86 ], [   56,   92 ]]
+      },
+      {
+        "nome": "pedrinha",
+        "recorte": "grabcut",
+        "solido": 0.4,
+        "poligono": [ [   57,   87 ], [   58,   82 ], [   63,   80 ], [   68,   81 ], [   70,   86 ]]
+      }
+    ],
+    "campo": 55
+  },
+  "barco": {
+    "horizonte": -60,
+    "fundo": 45,
+    "chao": "agua",
+    "noite": true,
+    "ceu": [
+      "#03050a",
+      "#0b1322"
+    ],
+    "elementos": [
+      {
+        "nome": "barquinho",
+        "assunto": true,
+        "recorte": "grabcut",
+        "solido": 1.2,
+        "anim": "boia",
+        "distancia": 12,
+        "altura": 1.3,
+        "poligono": [ [   45,   52 ], [   46,   49 ], [   48,   46 ], [   50,   47 ], [   53,   50 ], [   53,   52 ], [   50,   53 ]]
+      }
+    ],
+    "campo": 60
+  },
+  "Zadar sunset": {
+    "horizonte": 67,
+    "fundo": 70,
+    "chao": "agua",
+    "elementos": [
+      {
+        "nome": "veleiro",
+        "assunto": true,
+        "recorte": "escuro",
+        "limiar": 0.3,
+        "solido": 6,
+        "anim": "balanca",
+        "poligono": [ [   17,   63 ], [   25,   66 ], [   31,   63 ], [   34,   55 ], [   40,   44 ], [   46,   30 ], [   48,   27 ], [   49,   38 ], [   52,   40 ], [   60,   36 ], [   66,   26 ], [   68,   27 ], [   68,   40 ], [   74,   52 ], [   80,   58 ], [   84,   65 ], [   85,   70 ], [   84,   74 ], [   32,   74 ], [   31,   70 ], [   20,   66 ]]
+      }
+    ],
+    "campo": 50
+  },
+  "Pearl of the Adriatic": {
+    "horizonte": 68,
+    "fundo": 70,
+    "chao": "agua",
+    "elementos": [
+      {
+        "nome": "galeão",
+        "assunto": true,
+        "recorte": "escuro",
+        "solido": 7,
+        "anim": "balanca",
+        "poligono": [ [   6,   58 ], [   8,   56 ], [   12,   58 ], [   19,   55 ], [   19,   45 ], [   20,   44 ], [   28,   40 ], [   28,   37 ], [   29,   36 ], [   30,   40 ], [   33,   40 ], [   34,   48 ], [   40,   44 ], [   42,   45 ], [   43,   52 ], [   46,   56 ], [   49,   60 ], [   51,   63 ], [   50,   66 ], [   47,   73 ], [   10,   73 ], [   8,   68 ], [   6,   63 ]],
+        "limiar": 0.27
+      }
+    ],
+    "campo": 50
+  },
+  "o salto dos golfinhos": {
+    "horizonte": 14,
+    "fundo": 60,
+    "chao": "agua",
+    "altura_camera": 2.5,
+    "elementos": [
+      {
+        "nome": "golfinhos",
+        "assunto": true,
+        "recorte": "grabcut",
+        "solido": 1.2,
+        "anim": "boia",
+        "poligono": [ [   18,   80 ], [   22,   76 ], [   30,   74 ], [   40,   71 ], [   48,   70 ], [   51,   66 ], [   54,   62 ], [   56,   63 ], [   58,   66 ], [   63,   70 ], [   66,   72 ], [   72,   72 ], [   78,   74 ], [   83,   77 ], [   88,   80 ], [   93,   82 ], [   88,   84 ], [   80,   84 ], [   78,   86 ], [   60,   87 ], [   40,   86 ], [   28,   84 ], [   20,   82 ]]
+      },
+      {
+        "nome": "golfinho do salto",
+        "recorte": "grabcut",
+        "solido": 0.9,
+        "anim": "boia",
+        "poligono": [ [   7,   49 ], [   9,   45 ], [   14,   43 ], [   20,   42 ], [   26,   43 ], [   28,   40 ], [   32,   39 ], [   34,   44 ], [   33,   48 ], [   25,   50 ], [   12,   50 ]]
+      }
+    ],
+    "campo": 45
+  }
+}
