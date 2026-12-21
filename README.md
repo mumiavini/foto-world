@@ -103,6 +103,50 @@ python3 tools/gerar_profundidade.py   # na primeira vez baixa o modelo (~100 MB)
 Dentro do jogo também dá pra pendurar fotos pelo botão **+ suas fotos** (ou
 arrastando arquivos pra janela). Essas ficam guardadas só naquele navegador.
 
+## Revelação (o RPG)
+
+O experimento **revelação** (`experimentos/revelacao/`) transforma o Foto
+World num RPG com história, inspirado nos jogos de turno com reflexo:
+
+> O fotógrafo parou de olhar as próprias fotos, e o museu começou a desbotar.
+> Um clarão branco e sem rosto vai apagando cada memória por dentro. Só um
+> rabisco de caderno ainda tem tinta: o **Traço**, com o seu lápis-espada.
+
+- **A história**: um prólogo, quatro atos e um ato final, um por grupo de
+  fotos (a floresta dos cervos, o morro e o lago, o mar, o castelo e, por
+  último, *tú y yo*). Dentro de cada foto tudo está sem cor; vencendo o
+  guardião ou o chefe dela, a cor volta numa onda e escorre pela parede do
+  museu. No caminho entram no grupo a **Galhada** (um cervo) e a **Lume** (a
+  lanterna que caiu no Morro Camapuã), e a **Plaquinha** (uma legenda de
+  museu que fala) guia tudo. Cada foto esconde um **negativo**: uma página
+  do diário do fotógrafo. São dois finais.
+- **Explorar**: os Desbotados andam pelo mapa. Encostou, é batalha; golpeie
+  primeiro (F ou clique) pra começar com vantagem, ou deixe chegarem por
+  trás e é emboscada. A **luz de segurança** (a lâmpada vermelha) cura,
+  repõe os itens, salva e traz os inimigos de volta.
+- **Batalha**: por turnos, com a ordem na esquerda. Atacar dá PA; as
+  habilidades gastam PA e ficam mais fortes se você apertar **no tempo
+  certo** quando o anel dourado fechar. Na vez dos inimigos é reflexo:
+  **Q esquiva** (janela larga), **E apara** (janela curta, devolve PA; aparar
+  todos os golpes de um ataque dá **contra-ataque**), **espaço pula** as
+  ondas amarelas, e golpe vermelho só dá pra esquivar. **Mirar** atira nos
+  pontos fracos (quebra escudos e enche a **ruptura**, que atordoa).
+  Quando a barra **REVELAR** enche, o grupo todo ataca junto.
+- **Cada um tem o seu jeito**: o Traço junta gotas de Tinta pra
+  Arte-Final; a Galhada muda de estação a cada turno (primavera cura, verão
+  bate, outono quebra, inverno protege); a Lume esquenta, fica
+  incandescente acima de 70 e se queima em 100.
+- **Evoluir**: nível do grupo, habilidades novas por nível, **filtros**
+  (Sépia, Polarizador, Contraluz...) que se equipam em 3 espaços por
+  personagem, e frascos extras de itens escondidos nas fotos.
+- **Opções**: dificuldade (história, expedição, pesadelo), anel de tempo
+  ligado ou não, volume da música e dos efeitos, gráficos alta/média/baixa.
+
+A música e os sons são sintetizados na hora pelo navegador (não há arquivos
+de áudio). O jogo salva sozinho no navegador (`foto-world-revelacao`), e o
+Traço usa o boneco que você montou no experimento **boneco**, se tiver um.
+Os mundos de dentro das fotos são os do **mundo à mão** (`fotos/mundos.js`).
+
 ## Testar ideias sem estragar a versão principal
 
 O jogo da raiz (`index.html`) é a versão principal. Cada ideia nova pode virar
@@ -168,3 +212,4 @@ e abra `http://localhost:8000`.
 
 - [three.js](https://threejs.org) r149 (MIT), incluído em `lib/`
 - fonte [Patrick Hand](https://fonts.google.com/specimen/Patrick+Hand) (Google Fonts)
+- fonte [IM Fell English](https://fonts.google.com/specimen/IM+Fell+English) (Google Fonts), nos títulos do experimento revelação
