@@ -147,6 +147,57 @@ de áudio). O jogo salva sozinho no navegador (`foto-world-revelacao`), e o
 Traço usa o boneco que você montou no experimento **boneco**, se tiver um.
 Os mundos de dentro das fotos são os do **mundo à mão** (`fotos/mundos.js`).
 
+## Abismo (ação em fractais e ilusões de ótica)
+
+O experimento **abismo** (`experimentos/abismo/`) é um jogo de ação em tempo
+real, com combate livre:
+
+> Um fotógrafo segurou uma foto na frente de um espelho e apertou o botão. O
+> obturador abriu e nunca mais fechou: o mundo dele virou uma foto dentro de
+> uma foto dentro de uma foto. Do lado de dentro do espelho, um reflexo — o
+> **Eco** — resolveu se mexer sozinho e descer até o **Ponto de Fuga**, onde
+> todas as linhas se encontram. Quem guia é a **Moiré**, uma mariposa feita de
+> listras que quase se cruzam.
+
+- **Cinco camadas**, cada uma uma ilusão de verdade:
+  - *a Galeria que se Repete*: os quadros mostram a própria galeria, que
+    mostra os quadros... (efeito Droste);
+  - *a Escadaria Impossível*: uma escada de Penrose em que você sobe pra
+    sempre e chega sempre no mesmo canto (e a música é um tom de Shepard, a
+    escala que sobe sem parar);
+  - *a Catedral de Menger*: o chão é uma esponja de Menger; os buracos não têm
+    fundo, nem pra você nem pros inimigos;
+  - *o Mar Caleidoscópio*: seis espelhos, ilhas que só dão pra alcançar por
+    pontes que existem de um ângulo;
+  - *o Ponto de Fuga*: um corredor de perspectiva forçada e uma arena onde
+    tudo é puxado pro centro.
+  O céu de cada camada é um fractal desenhado na hora (Sierpinski, Menger,
+  caleidoscópio IFS e um Mandelbulb gigante).
+- **Combate**: combo de três golpes com a lâmina-prisma, golpe carregado que
+  gira, golpe aéreo, esquiva com um instante de invencibilidade (e esquiva
+  perfeita em câmera lenta), **aparar** no tempo certo (devolve projéteis e
+  atordoa), travar alvo e o **Mergulho**, o golpe final.
+- **Ângulo (anamorfose)**: algumas coisas são só cacos espalhados, que de um
+  único lugar se juntam numa figura. Segure **Q** perto do losango amarelo e
+  a câmera vai até esse lugar: o inimigo fica sólido (e dá pra bater) e a
+  ponte passa a existir.
+- **Distorções**: cubos de Necker (só dá dano pela face que está de frente,
+  e ela troca de lado), triângulos impossíveis que aparecem nas suas costas,
+  máscaras côncavas que correm quando você não olha, espirais que atiram
+  balas, pontos e anamorfos. Cinco chefes com fases.
+- **Espelhos** curam, salvam e vendem melhorias com os prismas que as
+  Distorções deixam. Cada camada esconde dois fragmentos do diário do
+  fotógrafo.
+- Há um **modo calmo** (menos clarões e padrões piscando), dificuldade,
+  volumes e qualidade gráfica (a resolução também se ajusta sozinha se o
+  jogo ficar lento).
+
+Controles no computador: WASD anda, o mouse gira a câmera, clique (ou J) bate
+(segure pra carregar), espaço pula, shift esquiva, F ou botão direito apara,
+Q segura o Ângulo, R faz o Mergulho, Tab trava num alvo, E usa espelhos e
+quadros. No celular tem joystick e botões. O jogo salva no navegador
+(`foto-world-abismo`).
+
 ## Testar ideias sem estragar a versão principal
 
 O jogo da raiz (`index.html`) é a versão principal. Cada ideia nova pode virar

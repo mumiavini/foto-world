@@ -86,7 +86,7 @@ button{font:inherit;color:inherit}
 #enbar.full{box-shadow:0 0 10px #3db8ff,0 0 20px #ff3d7f}
 #enbar .tick{position:absolute;top:0;bottom:0;width:1px;background:rgba(242,242,239,.5)}
 #prisms{font-size:12px;letter-spacing:.1em;margin-top:6px;text-shadow:0 0 4px #000}
-#boss{position:absolute;top:calc(16px + var(--safe-t));left:50%;transform:translateX(-50%);width:min(560px,72vw);text-align:center}
+#boss{position:absolute;top:calc(92px + var(--safe-t));left:50%;transform:translateX(-50%);width:min(560px,72vw);text-align:center}
 #boss .n{font-family:var(--disp);font-weight:600;font-size:14px;letter-spacing:.25em;text-shadow:0 0 8px #000}
 #boss .bar{height:7px;margin-top:5px}
 #boss .bar i.v{background:var(--paper)}
@@ -1506,7 +1506,9 @@ const FX = (() => {
 
 /* números e palavras que pulam na tela */
 const pops = [];
+const popLast = {};
 function pop(text, worldPos, cls = '') {
+  if (cls === 'word') { const k = text; if (realTime - (popLast[k] || -9) < .9) return; popLast[k] = realTime; }
   const el = document.createElement('div'); el.className = 'dmg ' + cls; el.textContent = text; document.body.appendChild(el);
   const p = { el, pos: worldPos.clone().add(new V3(rnd(.25), 0, rnd(.25))), t: 0 };
   pops.push(p); placePop(p);
@@ -1711,8 +1713,8 @@ function buildMenger() {
   L.bridges.push(bridge);
   L.spawn = new V3(-12, 0, -12); L.spawnYaw = Math.PI * .75;
   L.zones = [
-    { c: new V3(-8, 0, 8), r: 8, ondas: [['espiral', 'ponto'], ['necker', 'necker']], evento: 'menger' },
-    { c: new V3(9, 0, 3), r: 8, ondas: [['espiral', 'anamorfo'], ['mascara', 'necker', 'ponto']] },
+    { c: new V3(-12, 0, 6), r: 7.5, ondas: [['espiral', 'ponto'], ['necker', 'necker']], evento: 'menger' },
+    { c: new V3(12, 0, 4.5), r: 7.5, ondas: [['espiral', 'anamorfo'], ['mascara', 'necker', 'ponto']] },
   ];
   L.mirror = new V3(-11, 0, 11.5); L.frags = [[4, new V3(11.4, 0, 11.4)], [5, new V3(0, .2, 0)]];
   L.boss = { kind: 'esponja', pos: new V3(12, 0, -7.5) }; L.exit = new V3(11.5, 0, -11.5);
@@ -1818,7 +1820,8 @@ function gainEn(v) { P.en = clamp(P.en + v * enMul(), 0, 100); }
 /* ---------- carregar uma camada ---------- */
 async function loadLayer(idx, atMirror) {
   if (L) { for (const f of foes) f.remove(); foes = []; shots.forEach(s => s.kill()); shots = []; hazards.forEach(h => h.kill && h.kill()); hazards = []; if (L.dispose) L.dispose(); disposeTree(L.scene); }
-  boss = null; zone = null; pickups = []; P.lock = null; P.ang = null;
+  boss = null; zone = null; pickups = []; P.lock = null; P.ang = null; timeScale = 1;
+  PF.uInvert.value = 0; PF.uKal.value = 0; PF.uZoom.value = 0; PF.uWarp.value = 0; PF.uSat.value = 1; PF.uHurt.value = 0;
   L = BUILDERS[idx]();
   scene = L.scene; scene.add(fxRoot); applySky(L);
   if (!eco) { eco = new Actor(makeEco()); moire = new Actor(makeMoire()); trail = makeTrail(); }
@@ -1882,6 +1885,7 @@ function softAim(range = 5.5) {
   if (!best) {
     const dir = inputDir(); const fwd = dir.lengthSq() > .01 ? Math.atan2(dir.x, dir.z) : P.yaw;
     for (const f of foes) { if (f.dead || !f.targetable) continue; const d = f.pos.distanceTo(P.pos); if (d > range + f.raio) continue; const a = Math.abs(angDiff(fwd, Math.atan2(f.pos.x - P.pos.x, f.pos.z - P.pos.z))); const sc = d + a * 3; if (a < 1.4 && sc < bd) { bd = sc; best = f; } }
+    if (!best) for (const f of foes) { if (f.dead || !f.targetable) continue; const d = f.pos.distanceTo(P.pos) - f.raio; if (d < 2.6 && d < bd) { bd = d; best = f; } } // colado nas costas: vira pra ele
   }
   if (best) P.yaw = Math.atan2(best.pos.x - P.pos.x, best.pos.z - P.pos.z);
   return best;
@@ -2280,12 +2284,12 @@ class Foe {
   moveToward(target, speed, dt) {
     const d = target.clone().sub(this.pos).setY(0), l = d.length(); if (l < .05) return l;
     d.multiplyScalar(1 / l); const nx = this.pos.x + (d.x * speed + this.vel.x) * dt, nz = this.pos.z + (d.z * speed + this.vel.z) * dt;
-    if (!L.wall(nx, nz, this.pos.y) && (this.d.voa || groundAt(nx, nz, this.pos.y + .8) > VOID)) { this.pos.x = nx; this.pos.z = nz; }
+    if (!L.wall(nx, nz, this.pos.y) && groundAt(nx, nz, this.pos.y + .8) > VOID) { this.pos.x = nx; this.pos.z = nz; }
     return l;
   }
   physics(dt) {
     this.vel.multiplyScalar(Math.max(0, 1 - dt * 6));
-    if (this.vel.lengthSq() > .01) { const nx = this.pos.x + this.vel.x * dt, nz = this.pos.z + this.vel.z * dt; if (!L.wall(nx, nz, this.pos.y)) { this.pos.x = nx; this.pos.z = nz; } }
+    if (this.vel.lengthSq() > .01) { const nx = this.pos.x + this.vel.x * dt, nz = this.pos.z + this.vel.z * dt; if (!L.wall(nx, nz, this.pos.y) && (!this.d.voa || groundAt(nx, nz, this.pos.y + .8) > VOID)) { this.pos.x = nx; this.pos.z = nz; } }
     const g = groundAt(this.pos.x, this.pos.z, this.pos.y + .8);
     if (g > VOID) { this.pos.y += (g - this.pos.y) * Math.min(1, dt * 12); this.fall = 0; }
     else if (!this.d.voa) { this.fall = (this.fall || 0) + dt; this.pos.y -= this.fall * 15 * dt; if (this.fall > 1.2 && !this.dead) { pop('caiu', this.pos.clone().add(new V3(0, 2, 0)), 'word'); this.die(); } }
@@ -2529,7 +2533,7 @@ function spawnSponge(pos, size, hp, gen) {
   f.gen = gen; f.size = size; f.atkT = 1 + Math.random() * 1.5; f.hitY = () => f.pos.y + size / 2 + (f.hop || 0);
   f.onDie = () => {
     SND.sfx('split'); FX.burst('iri', f.pos.clone().add(new V3(0, size / 2, 0)), 40 + size * 10, { speed: 6 });
-    if (gen < 2) { const n = gen === 0 ? 6 : 3; for (let i = 0; i < n; i++) { const a = i / n * 6.28, p = f.pos.clone().add(new V3(Math.cos(a) * size * .6, 0, Math.sin(a) * size * .6)); const g = groundAt(p.x, p.z, p.y + 2); later(.1, () => spawnSponge(g > VOID ? p.setY(g) : f.pos.clone(), gen === 0 ? 2 : .9, gen === 0 ? 32 : 10, gen + 1)); } }
+    if (gen < 2) { const n = gen === 0 ? 6 : 3; for (let i = 0; i < n; i++) { const a = i / n * 6.28, p = f.pos.clone().add(new V3(Math.cos(a) * size * .6, 0, Math.sin(a) * size * .6)); const g = groundAt(p.x, p.z, p.y + 2); spawnSponge(g > VOID ? p.setY(g) : f.pos.clone(), gen === 0 ? 2 : .9, gen === 0 ? 32 : 10, gen + 1); } }
   };
   foes.push(f); return f;
 }
@@ -3087,7 +3091,7 @@ function loop(now) {
   } else if (L && eco) {
     if (playing || P.state === 'morto') updateEco(dt, gtime);
     if (P.state === 'angulo') updateAngle(rdt);
-    if (playing || P.state === 'morto') { for (const f of foes) f.update(dt, gtime); updateShots(dt); updateHazards(dt); }
+    if ((playing && !UI.blocking()) || P.state === 'morto') { for (const f of foes) f.update(dt, gtime); updateShots(dt); updateHazards(dt); }
     foes = foes.filter(f => !(f.dead && f.st > 1));
     if (playing) { updateZones(dt); updateBoss(dt, gtime); updatePickups(dt); updateBridges(); maybeStartBoss(); }
     updateNear(); HUD.tick();
