@@ -29,6 +29,8 @@ vertical (fica salvo no navegador).
 - joystick (canto de baixo, à esquerda): anda
 - arrastar o dedo na tela: gira a câmera
 - ⤒ pula, **ver** (ou tocar numa foto) abre a foto
+- **esconder** tira o título e os botões de cima da tela (o 👁 no canto traz
+  de volta); dá pra jogar com o celular em pé ou deitado
 - **tela cheia** (Android) ou, no iPhone, Compartilhar → **Adicionar à Tela de
   Início**: o jogo abre como um app, em tela cheia, com ícone próprio
 
