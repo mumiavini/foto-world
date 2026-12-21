@@ -7,5 +7,6 @@ window.EXPERIMENTOS = [
   {"pasta": "achados", "nome": "achados", "sobre": "pegue um item em cada foto pro seu boneco"},
   {"pasta": "mundo-da-foto", "nome": "mundo da foto", "sobre": "o mundo dentro do quadro, bem maior e mais livre"},
   {"pasta": "mundo-a-mao", "nome": "mundo a mao", "sobre": "cada foto montada à mão, com os elementos recortados"},
-  {"pasta": "revelacao", "nome": "revelação", "sobre": "RPG com história e batalhas por turnos com reflexo"}
+  {"pasta": "revelacao", "nome": "revelação", "sobre": "RPG com história e batalhas por turnos com reflexo"},
+  {"pasta": "abismo", "nome": "abismo", "sobre": "ação em tempo real num abismo de fractais e ilusões de ótica"}
 ];
