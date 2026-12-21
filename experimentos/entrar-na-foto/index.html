@@ -31,7 +31,7 @@ canvas{display:block;position:fixed;inset:0;outline:none}
 #camPanel .chk{display:flex;gap:8px;align-items:center;min-height:32px}
 #camPanel input[type=range]{width:100%;accent-color:#111;height:28px}
 #camPanel input[type=checkbox]{width:20px;height:20px;accent-color:#111}
-#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%) rotate(-1deg);background:#fff;border:2px solid var(--ink);border-radius:15px 225px 15px 255px/255px 15px 225px 15px;padding:6px 16px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%) rotate(-1deg);background:#fff;border:2px solid var(--ink);border-radius:15px 225px 15px 255px/255px 15px 225px 15px;padding:6px 16px;opacity:0;transition:opacity .3s;pointer-events:none;width:max-content;max-width:88vw;text-align:center}
 #toast.on{opacity:1}
 #hint{position:fixed;left:0;top:0;transform:translate(-50%,-100%) rotate(-1.5deg);background:#fff;border:2px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;padding:3px 12px;font-size:19px;pointer-events:none;white-space:nowrap}
 #cross{position:fixed;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border:2px solid var(--ink);border-radius:50%;background:#fff;pointer-events:none}
@@ -559,7 +559,7 @@ const prefs = { sens: 1, inv: false, dist: cam.dist };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem('foto-world-cam') || '{}')); } catch { }
 cam.dist = prefs.dist;
 const savePrefs = () => { try { localStorage.setItem('foto-world-cam', JSON.stringify(prefs)); } catch { } };
-let locked = false, lockFailed = false, drag = null, aimed = null;
+let locked = false, lockFailed = false, lockErr = false, relock = false, drag = null, aimed = null;
 const cvs = renderer.domElement, ray = new T.Raycaster(), cross = $('cross'), lockHint = $('lockhint');
 function look(dx, dy) {
   const k = .0021 * prefs.sens;
@@ -570,15 +570,20 @@ function lockUi() {
   if (locked) $('camPanel').hidden = true;
   cross.hidden = !locked || !viewer.hidden;
   lockHint.hidden = TOUCH || locked || !viewer.hidden;
-  lockHint.textContent = lockFailed ? 'arraste o mouse pra girar a câmera' : 'clique na tela pra controlar a câmera com o mouse';
+  lockHint.textContent = lockFailed ? 'arraste o mouse pra girar a câmera' : lockErr ? 'clique de novo na tela pra a câmera seguir o mouse' : 'clique na tela pra câmera seguir o mouse';
 }
+// o padrão no computador é a câmera seguir o mouse depois de um clique na tela
+// (mouse preso). Se o navegador recusar uma vez (ex.: clicou logo depois do Esc),
+// o próximo clique tenta de novo; arrastar só fica de vez se o navegador não tiver isso.
 function requestLock() {
-  if (TOUCH || lockFailed || locked || !cvs.requestPointerLock) { if (!cvs.requestPointerLock) { lockFailed = true; lockUi(); } return; }
-  try { const r = cvs.requestPointerLock(); if (r && r.catch) r.catch(() => { lockFailed = true; lockUi(); }); }
-  catch { lockFailed = true; lockUi(); }
+  if (TOUCH || lockFailed || locked) return;
+  if (!cvs.requestPointerLock) { lockFailed = true; lockUi(); return; }
+  const falhou = () => { lockErr = true; lockUi(); };
+  try { const r = cvs.requestPointerLock(); if (r && r.catch) r.catch(falhou); }
+  catch { falhou(); }
 }
-document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cvs; lockUi(); });
-document.addEventListener('pointerlockerror', () => { lockFailed = true; lockUi(); });
+document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cvs; if (locked) lockErr = relock = false; lockUi(); });
+document.addEventListener('pointerlockerror', () => { lockErr = true; lockUi(); });
 // ignora saltos absurdos (bug conhecido de alguns navegadores com o mouse preso)
 document.addEventListener('mousemove', e => { if (locked && Math.abs(e.movementX) < 250 && Math.abs(e.movementY) < 250) look(e.movementX, e.movementY); });
 
@@ -624,11 +629,11 @@ function openViewer(f) {
   vimg.src = ph.url; $('vsoon').textContent = ph.depth ? 'pra entrar: chegue perto do quadro e pule pra dentro dele' : '';
   vcap.textContent = `n.º ${f.n} · ${ph.user ? ph.name : 'exemplo: ' + ph.name}${ph.place ? ' — ' + ph.place : ''}`;
   viewer.hidden = false; hintEl.hidden = true; for (const k in K) K[k] = false;
-  if (locked) document.exitPointerLock();
+  if (locked) { relock = true; document.exitPointerLock(); }
   lockUi();
   $('vclose').focus({ preventScroll: true });
 }
-function closeViewer() { viewer.hidden = true; lockUi(); }
+function closeViewer() { viewer.hidden = true; lockUi(); if (relock) requestLock(); }
 $('vclose').onclick = closeViewer;
 viewer.addEventListener('click', e => { if (e.target === viewer) closeViewer(); });
 
@@ -1095,7 +1100,7 @@ $('exitBtn').onclick = async () => {
 
 /* ---------- interface ---------- */
 let tt;
-function toast(s) { toastEl.textContent = s; toastEl.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => toastEl.classList.remove('on'), 2600); }
+function toast(s, ms = 2600) { toastEl.textContent = s; toastEl.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => toastEl.classList.remove('on'), ms); }
 $('file').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
 let clearArm = 0;
 $('clear').addEventListener('click', e => {
@@ -1103,12 +1108,22 @@ $('clear').addEventListener('click', e => {
   if (Date.now() - clearArm < 3000) { clearArm = 0; b.textContent = 'limpar'; clearUser(); return; }
   clearArm = Date.now(); b.textContent = 'tirar todas?'; setTimeout(() => { b.textContent = 'limpar'; }, 3000);
 });
-// tela cheia (Android e navegadores que deixam; no iPhone, use "Adicionar à Tela de Início")
+// tela cheia: no Android (e onde o navegador deixa) o botão põe o jogo em tela cheia;
+// no iPhone, que não deixa uma página ficar em tela cheia, o botão ensina a
+// "Adicionar à Tela de Início", que abre o jogo como app, já em tela cheia
 {
-  const fs = $('fsBtn'), standalone = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
-  fs.hidden = !(TOUCH && document.fullscreenEnabled && !standalone);
-  fs.onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => { }); };
-  document.addEventListener('fullscreenchange', () => { fs.textContent = document.fullscreenElement ? 'sair da tela cheia' : 'tela cheia'; });
+  const fs = $('fsBtn'), d = document, el = d.documentElement;
+  const standalone = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
+  const pede = el.requestFullscreen || el.webkitRequestFullscreen, sai = d.exitFullscreen || d.webkitExitFullscreen;
+  const pode = !!(pede && (d.fullscreenEnabled || d.webkitFullscreenEnabled));
+  const atual = () => d.fullscreenElement || d.webkitFullscreenElement;
+  fs.hidden = !TOUCH || standalone;
+  fs.onclick = () => {
+    if (!pode) { toast('no iPhone: toque em Compartilhar ⬆︎ e depois em "Adicionar à Tela de Início". O jogo abre por lá em tela cheia.', 7000); return; }
+    try { const p = atual() ? sai.call(d) : pede.call(el, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => toast('o navegador não deixou entrar em tela cheia')); } catch (e) { }
+  };
+  const muda = () => { fs.textContent = atual() ? 'sair da tela cheia' : 'tela cheia'; };
+  d.addEventListener('fullscreenchange', muda); d.addEventListener('webkitfullscreenchange', muda);
 }
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files); });
