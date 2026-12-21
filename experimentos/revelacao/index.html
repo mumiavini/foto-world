@@ -1316,7 +1316,7 @@ function makeLantern() {
   const eyes = [-1, 1].map(s => { const e = new T.Mesh(new T.SphereGeometry(.03, 8, 6), inkM); e.position.set(s * .08, .05, 0); e.scale.z = .4; face.add(e); return e; });
   const mouth = new T.Mesh(new T.TorusGeometry(.04, .009, 4, 10, Math.PI), inkM); mouth.rotation.z = Math.PI; mouth.position.y = -.04; face.add(mouth);
   const flame = glowSprite('#ffb347', 1.4, 2.2); core.add(flame);
-  const halo = glowSprite('#ffcf7a', 3.2, .55); core.add(halo);
+  const halo = glowSprite('#ffcf7a', 2.4, .38); core.add(halo);
   const height = 1.75, ph = { heat: 0 };
   function animate(a, dt, t) {
     const st = a.state, st_t = a.st, heat = a.heat || 0;
@@ -1324,7 +1324,7 @@ function makeLantern() {
     const fl = 1 + Math.sin(t * 13) * .06 + Math.sin(t * 7.3) * .05;
     const hk = heat / 100, col = new T.Color('#ffb347').lerp(new T.Color('#ffffff'), Math.max(0, hk - .6) * 2);
     flame.material.color.copy(col).multiplyScalar(HDR ? 2 + hk * 2 : 1); flame.scale.setScalar((1.2 + hk * .6) * fl);
-    halo.scale.setScalar((3 + hk * 1.4) * fl);
+    halo.scale.setScalar((2.2 + hk * 1.2) * fl);
     paperM.color.set('#ffd98a').lerp(new T.Color('#fff4d6'), hk).multiplyScalar(HDR ? 1.1 + hk * .5 : 1);
     eyes.forEach(e => e.scale.y = Math.sin(t * 2.7) > .985 ? .15 : 1);
     if (a.swing >= 0) { core.rotation.y = a.swing * Math.PI * 2; core.position.y += Math.sin(a.swing * Math.PI) * .3; }
@@ -1423,6 +1423,7 @@ function makeEnemy(kind) {
       [[1.3, .16, 0, .82], [1.3, .16, 0, -.82], [.16, 1.8, .57, 0], [.16, 1.8, -.57, 0]].forEach(([w, h2, x, y]) => { const b = ol(new T.BoxGeometry(w, h2, .14), gold, [1.05, 1.08, 1.3]); b.position.set(x, y, 0); fr.add(b); });
       for (const [x, y] of [[.57, .82], [-.57, .82], [.57, -.82], [-.57, -.82]]) { const o = ol(new T.SphereGeometry(.1, 8, 6), gold, 1.2); o.position.set(x, y, .06); fr.add(o); }
       M.eyes = eyesOn(fr, new V3(0, .2, 0), .08, '#ff2a3a', 3.4, .18);
+      M.weak.push({ obj: fr, r: .32, off: new V3(0, .2, .05), kind: 'nucleo' });
       const legM = new T.MeshBasicMaterial({ color: INK_C });
       const legs = [-1, 1].map(s => { const l = new T.Mesh(new T.CylinderGeometry(.06, .05, .7, 6), legM); l.position.set(s * .35, .38, 0); body.add(l); return l; });
       const arms = [-1, 1].map(s => { const ar = new T.Group(); ar.position.set(s * .65, 1.5, 0); body.add(ar); const l = new T.Mesh(new T.CylinderGeometry(.05, .05, .8, 6), legM); l.position.y = -.4; ar.add(l); const fist = ol(new T.BoxGeometry(.2, .2, .2), gold, 1.15); fist.position.y = -.82; ar.add(fist); return ar; });
@@ -2118,18 +2119,18 @@ void main() { float y = vP.y; vec3 c = y > 0.0 ? mix(hor, top, smoothstep(0.0, .
     });
     const inner = new T.Mesh(new T.PlaneGeometry(fw, fh), new T.MeshBasicMaterial({ color: PAPER })); inner.rotation.y = Math.PI; inner.position.set(0, fy, zf - .01); group.add(inner);
     const leg = new T.Mesh(new T.BoxGeometry(.06, fy - fh / 2 - o + .3, .06), black); leg.position.set(0, (fy - fh / 2 - o - .3) / 2, zf); group.add(leg);
-    const eg = glowSprite('#fff3d6', 3.2, .8); eg.position.set(0, fy, zf + .1); group.add(eg);
+    var exitGlow = glowSprite('#fff3d6', 2.2, .6); exitGlow.position.set(0, fy, zf - .05); group.add(exitGlow);
   }
   // achar um lugar livre perto de um ponto
   const free = (x, z) => { const k = gIdx(x, z); return k >= 0 && walk[k] === 1; };
-  const near = (x, z, minD = 0) => { if (free(x, z)) return new V3(x, 0, z); for (let r2 = .5; r2 < 12; r2 += .5) for (let a = 0; a < 6.28; a += .4) { const px = x + Math.cos(a) * r2, pz = z + Math.sin(a) * r2; if (free(px, pz) && Math.hypot(px - land.x, pz - land.z) >= minD) return new V3(px, 0, pz); } return new V3(x, 0, z); };
+  const near = (x, z, minD = 0) => { if (free(x, z) && Math.hypot(x - land.x, z - land.z) >= minD) return new V3(x, 0, z); for (let r2 = .5; r2 < 12; r2 += .5) for (let a = 0; a < 6.28; a += .4) { const px = x + Math.cos(a) * r2, pz = z + Math.sin(a) * r2; if (free(px, pz) && Math.hypot(px - land.x, pz - land.z) >= minD) return new V3(px, 0, pz); } return new V3(x, 0, z); };
   let lastT = 0;
   const W2 = {
     scene: sc, cfg, kind: 'foto', ph, group, cards, assunto, land, water, floorY, R, Rw, D, fw, fh, night, colors: col,
     walk: free, near,
     ground() { return floorY; },
     tick(t, dt, camPos) {
-      groundMat.uniforms.time.value = t;
+      groundMat.uniforms.time.value = t; exitGlow.visible = camPos.z < -D - 1;
       for (const c of cards) {
         if (!c.hidden) c.g.rotation.y = Math.atan2(camPos.x - c.g.position.x, camPos.z - c.g.position.z);
         if (c.anim === 'respira') c.plane.scale.y = 1 + Math.sin(t * 1.6 + c.ph) * .012;
@@ -2162,6 +2163,8 @@ void main() { float y = vP.y; vec3 c = y > 0.0 ? mix(hor, top, smoothstep(0.0, .
   while (spots.length < cfg.encontros.length + 4) spots.push(near(rnd(6), land.z - 6 - spots.length * 2));
   W2.spots = spots;
   worldCache.set(cfg.id, W2);
+  // guarda só os 3 últimos mundos montados (celular tem pouca memória)
+  for (const [k, w] of worldCache) { if (worldCache.size <= 3) break; if (w === place || w === W2) continue; worldCache.delete(k); disposeTree(w.scene); }
   return W2;
 }
 
@@ -2272,7 +2275,7 @@ function fieldDash() {
 
 /* inimigos no mapa */
 function spawnField() {
-  for (const e of field) { scene.remove(e.actor.root); }
+  for (const e of field) { scene.remove(e.actor.root); if (e.cage) scene.remove(e.cage); }
   field = [];
   if (place.kind !== 'foto') return;
   const cfg = place.cfg, sv = SAVE.mundos[cfg.id] || {}, r = rng(hashStr(cfg.id) + 99);
@@ -2289,9 +2292,12 @@ function spawnField() {
     if (g) {
       const a = new Actor(makeEnemy(g[0])); a.pos.copy(place.bossSpot); a.face(place.land); scene.add(a.root);
       field.push({ id: cfg.id + ':chefe', grupo: g, actor: a, home: place.bossSpot.clone(), target: place.bossSpot.clone(), t: 0, state: 'guarda', nivel: cfg.nivel + 1, boss: true, chefe: !!cfg.chefe });
+      // um losango vermelho flutuando em cima: dá pra achar de longe
+      const mk = glowSprite('#ff3a3a', 1.1, 2.4); mk.position.y = (a.m.height || 2) + 1.1; a.root.add(mk); a.marker = mk;
       if (place.assunto) place.assunto.card.mat.userData.fade.value = .82;
     }
   }
+  if (cfg.id === 'mc' && !SAVE.grupo.includes('lume')) spawnTrapped('lume');
 }
 function updateField(dt, t) {
   for (const e of field) {
@@ -2301,7 +2307,7 @@ function updateField(dt, t) {
     if (!exploring || UI.blocking()) continue;
     const rad = INIM[e.grupo[0]].raio || .7;
     if (e.boss) {
-      a.face(player.pos);
+      a.face(player.pos); if (a.marker) { a.marker.position.y = (a.m.height || 2) + 1.1 + Math.sin(t * 2.5) * .15; a.marker.visible = dist > 5; }
       if (dist < 7 && !e.triggered) { e.triggered = true; startFieldBattle(e, 'normal'); }
       continue;
     }
@@ -2326,7 +2332,7 @@ function updateField(dt, t) {
 async function startFieldBattle(e, vantagem) {
   if (!exploring) return;
   exploring = false;
-  e.done = true;
+  e.done = true; if (e.actor.marker) e.actor.marker.visible = false;
   const res = await Story.beforeBattle(e);
   const win = await Battle.start({ grupo: e.grupo, nivel: e.nivel, vantagem, field: e, chefe: e.chefe, guardiao: e.boss && !e.chefe });
   if (win) {
@@ -2438,7 +2444,7 @@ async function enterWorld(id, fr) {
   catch (e) { console.error(e); toast('não consegui abrir essa foto'); await fadeTo('#ffffff', 0, .4); exploring = true; return; }
   place = w; setScene(w.scene);
   FX.clear();
-  placePlayer(w.near(w.land.x, w.land.z - 2.6).setY(w.floorY), Math.PI);
+  placePlayer(w.near(w.land.x, w.land.z - 4.2).setY(w.floorY), Math.PI);
   spawnField(); spawnPickups();
   w.lamp.setLit(!!(SAVE.mundos[id] && SAVE.mundos[id].luz));
   SAVE.local = { mundo: id }; saveGame();
@@ -2528,7 +2534,7 @@ const Battle = (() => {
     } else {
       const d = INIM[key], f = (opts.nivel || 1) - 1, D = dif();
       c.nome = d.nome; c.lvl = opts.nivel || 1; c.boss = !!d.chefe;
-      c.mhp = Math.round(d.hp * (1 + .12 * f) * D.hp); c.hp = c.mhp; c.atk = d.atk * (1 + .11 * f); c.def = d.def + .55 * f; c.spd = d.spd * (1 + .012 * f);
+      c.mhp = Math.round(d.hp * (1 + .12 * f) * D.hp * (opts.hpMul || 1)); c.hp = c.mhp; c.atk = d.atk * (1 + .11 * f); c.def = d.def + .55 * f; c.spd = d.spd * (1 + .012 * f);
       c.mbrk = d.brk * (1 + .08 * f); c.fraco = d.fraco; c.res = d.res; c.shields = d.escudos || 0; c.fase = 0; c.raio = d.raio || .7;
       c.actor = opts.actor || new Actor(makeEnemy(key));
     }
@@ -2554,12 +2560,12 @@ const Battle = (() => {
     B.C = player.pos.clone().lerp(ep, .5); B.C.y = 0;
     if (place.kind === 'foto') { B.C.addScaledVector(F, 0); }
     B.hidden = [];
-    if (place.cards) for (const cd of place.cards) if (cd.g.position.distanceTo(B.C) < 9 && cd.g.visible) { cd.g.visible = false; cd.hidden = true; B.hidden.push(cd); }
+    if (place.cards) for (const cd of place.cards) if (cd.g.position.distanceTo(B.C) < 16 && cd.g.visible) { cd.g.visible = false; cd.hidden = true; B.hidden.push(cd); }
     if (place.kind === 'museu') B.C.x = clamp(B.C.x, -1.2, 1.2);
     for (const f of field) if (f !== field_(opts) && f.actor.root.visible && f.actor.pos.distanceTo(B.C) < 14) { f.actor.root.visible = false; B.hiddenF = (B.hiddenF || []).concat(f); }
     // lados
     for (const k of SAVE.grupo) B.all.push(mkCombatant('p', k));
-    opts.grupo.forEach((k, i) => B.all.push(mkCombatant('e', k, { nivel: opts.nivel, actor: i === 0 && fe ? fe.actor : null })));
+    opts.grupo.forEach((k, i) => B.all.push(mkCombatant('e', k, { nivel: opts.nivel, hpMul: opts.hpMul, actor: i === 0 && fe ? fe.actor : null })));
     B.pre = Object.fromEntries(SAVE.grupo.map(k => [k, SAVE.hp[k]]));
     layout();
     // transição
@@ -2714,7 +2720,7 @@ const Battle = (() => {
       if (c.ko) { el.style.display = 'none'; continue; }
       toScreen(c.actor.pos.clone().add(new V3(0, (c.actor.m.height || 1.5) + .35, 0)), _ls);
       const li = enemies().indexOf(c);
-      el.style.display = _ls.ok ? '' : 'none'; el.style.left = _ls.x + 'px'; el.style.top = (_ls.y - (li % 2) * 30) + 'px';
+      el.style.display = _ls.ok ? '' : 'none'; el.style.left = _ls.x + 'px'; el.style.top = Math.max(112, _ls.y - (li % 2) * 30) + 'px';
       const pct = Math.max(0, c.hp / c.mhp * 100), known = SAVE.bestiario[c.key];
       el.querySelector('.n').textContent = c.nome + (c.lvl ? ` · ${c.lvl}` : '');
       el.querySelector('.hp').style.width = pct + '%'; el.querySelector('.lag').style.width = pct + '%';
@@ -2975,7 +2981,7 @@ const Battle = (() => {
     FX.burst('light', t.actor.center, 30, { color: '#fff3d6' }); FX.ring(t.actor.pos, '#fff3d6', 2.5, .8); pop('de volta', t.actor.center.add(new V3(0, .6, 0)), 'word');
   }
   async function doBasic(c, t) {
-    const name = { traco: 'Risco', galhada: 'Coice', lume: 'Lampejo' }[c.key];
+    const name = { traco: 'Risco', galhada: 'Coice', lume: 'Fagulha' }[c.key];
     banner(name, false, .9);
     if (c.key === 'lume') {
       camOn(c, 4, 3); c.actor.doSwing(.5); await sleep(.25);
@@ -3135,7 +3141,8 @@ const Battle = (() => {
     return new Promise(res => {
       const A = R.aim = { c, shots: 0, x: innerWidth / 2, y: innerHeight * .45, res, busy: false };
       const mid = enemies().reduce((v, e) => v.add(e.actor.center), new V3()).multiplyScalar(1 / Math.max(1, enemies().length));
-      const from = c.actor.pos.clone().addScaledVector(B.F, -2.2).addScaledVector(B.Rt, .9).add(new V3(0, (c.actor.m.height || 1.6) + .5, 0));
+      const lat = c.home.clone().sub(B.C).dot(B.Rt), out = Math.abs(lat) < .5 ? 0 : Math.sign(lat);
+      const from = c.actor.pos.clone().addScaledVector(B.F, -3).addScaledVector(B.Rt, out * 1.3).add(new V3(0, (c.actor.m.height || 1.6) + (out ? .9 : 1.8), 0));
       shotCam(from, mid, 5);
       ui.aimx.hidden = false; ui.aimbar.hidden = false; drawAim();
       A.glows = [];
@@ -3827,7 +3834,7 @@ const Story = {
     await say('plaquinha', 'Ah, não. Um Desbotado! Eles nascem do branco e comem o que sobra de cor. Vai, Traço!');
     let tut = { vez: 0, ataque: 0 };
     const ok = await Battle.start({
-      grupo: ['borrao'], nivel: 1, vantagem: 'normal', field: { actor: a }, tutorial: true,
+      grupo: ['borrao'], nivel: 1, vantagem: 'normal', field: { actor: a }, tutorial: true, hpMul: 2.6,
       onEvent: async (ev, c, g) => {
         if (ev === 'vez' && tut.vez === 0) { tut.vez++; await UI.talk([['plaquinha', 'É a sua vez! Cada um age na sua hora: a ordem aparece ali na esquerda.'], ['plaquinha', 'Escolha ATACAR e depois o alvo. Atacar te dá 1 PA, e PA é o que paga as habilidades.']]); }
         else if (ev === 'vez' && tut.vez === 1 && c.ap >= 2) { tut.vez++; await UI.talk([['plaquinha', 'Você já tem PA! Experimenta HABILIDADES → Rabisco Rápido.'], ['plaquinha', 'Quando aparecer o anel dourado, aperte ESPAÇO (ou toque na tela) na hora que ele fechar. Na hora certa sai muito mais forte.']]); }
@@ -3879,7 +3886,6 @@ const Story = {
       tu: [['plaquinha', 'tú y yo. Você e eu.'], ['plaquinha', 'Dois cervos, um do lado do outro. Foi a última foto que ele tirou com ela do lado.'], ['plaquinha', 'Traço... quando isso acabar, eu preciso te contar uma coisa.']],
     }[cfg.id];
     if (L) await UI.talk(L);
-    if (cfg.id === 'mc' && !SAVE.grupo.includes('lume')) spawnTrapped('lume');
   },
   async beforeBattle(e) {
     if (!e.boss) return;
@@ -3995,10 +4001,10 @@ const Story = {
       'Naquela tarde, pela primeira vez em muito tempo, ele pegou a câmera de novo.',
     ]);
     await UI.cine(['<span style="font-family:var(--serif);letter-spacing:.2em;font-size:1.4em">FOTO WORLD · REVELAÇÃO</span>', 'fotos de verdade, do acervo do Vini', 'um boneco de tinta, um cervo, uma lanterna e uma plaquinha', 'música e sons feitos na hora, nota por nota, pelo navegador', 'feito com three.js · fontes IM Fell English e Patrick Hand', 'obrigado por olhar.']);
-    await enterMuseum('tu', true);
+    await enterMuseum('tu', true); exploring = false;
     museum.frames.forEach(f => f.refresh());
     await fadeTo('#ffffff', 0, 1.2);
-    await UI.say('plaquinha', 'Olha só a moldura vazia, ali no fundo, à direita. Acho que um dia vai ter uma foto nova nela. O museu é seu agora. Pode andar à vontade.');
+    await UI.say('plaquinha', 'Olha só a moldura vazia, a do ponto de interrogação. Acho que um dia vai ter uma foto nova nela. O museu é seu agora. Pode andar à vontade.');
     HUD.place();
     exploring = true;
   },
