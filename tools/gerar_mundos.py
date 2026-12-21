@@ -75,6 +75,35 @@ def mascara(rgb, el, W, H):
     return m
 
 
+def borda_suave(rgb, m, modo):
+    """Borda macia pro recorte: contorno alisado, um pixel pra dentro (tira o
+    halo do fundo que o grabcut deixa) e esfumado; e a cor de dentro escorre
+    pra fora da borda, pra que o filtro da textura não puxe a cor do fundo."""
+    H, W = m.shape
+    lado = max(W, H)
+    s = max(1.0, lado / 900)                     # ~1 px na foto reduzida
+    if modo != 'escuro':                         # o 'escuro' tem cordas finas: não pode alisar
+        k = max(3, int(round(s * 3)) | 1)
+        m = cv2.morphologyEx(m, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
+        m = cv2.GaussianBlur(m, (0, 0), s * 1.6)
+        m = np.where(m > 127, 255, 0).astype(np.uint8)  # contorno alisado, sem serrilhado
+        m = cv2.erode(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
+        alpha = cv2.GaussianBlur(m, (0, 0), s * (1.6 if modo == 'poligono' else 1.1))
+    else:
+        alpha = cv2.GaussianBlur(m, (0, 0), s * .7)
+    # cor escorrendo pra fora: média ponderada pela máscara em escalas crescentes
+    a = (m > 0).astype(np.float32)
+    cor = rgb.copy()
+    falta = a == 0
+    for sig in (2, 5, 12, 30):
+        pa = cv2.GaussianBlur(a, (0, 0), sig * s)
+        pc = cv2.GaussianBlur(rgb.astype(np.float32) * a[..., None], (0, 0), sig * s)
+        ok = falta & (pa > 1e-3)
+        cor[ok] = np.clip(pc[ok] / pa[ok][:, None], 0, 255).astype(np.uint8)
+        falta &= ~ok
+    return alpha, cor
+
+
 saida = {}
 for f in lista:
     t = f['titulo']; r = roteiro.get(t)
@@ -87,10 +116,10 @@ for f in lista:
         m = mascara(rgb, el, W, H)
         if m.max() == 0: print(f'  {t}: "{el["nome"]}" ficou vazio'); continue
         buraco |= cv2.dilate(m, np.ones((9, 9), np.uint8)) if modo_de(el) == 'escuro' else m
-        alpha = cv2.GaussianBlur(m, (3, 3), 0)
+        alpha, cor = borda_suave(rgb, m, modo_de(el))
         ys, xs = np.where(alpha > 8)
         x0, x1, y0, y1 = max(0, xs.min() - 3), min(W, xs.max() + 4), max(0, ys.min() - 3), min(H, ys.max() + 4)
-        rgba = np.dstack([rgb, alpha])[y0:y1, x0:x1]
+        rgba = np.dstack([cor, alpha])[y0:y1, x0:x1]
         img = Image.fromarray(rgba, 'RGBA')
         k = min(1, 720 / max(img.size)); img = img.resize((max(1, round(img.width * k)), max(1, round(img.height * k))), Image.LANCZOS)
         e = {k2: v for k2, v in el.items() if k2 not in ('poligono', 'recorte', 'limiar')}
@@ -106,6 +135,7 @@ for f in lista:
     saida[t] = {
         'w': W, 'h': H, 'horizonte': r['horizonte'] / 100, 'fundo': r['fundo'], 'chao': r.get('chao', 'terra'),
         'noite': r.get('noite', False), 'projetado': r.get('chao_projetado', True), 'altura_camera': r.get('altura_camera', 1.6), 'campo': r.get('campo', 60), 'lados': r.get('lados', 'fundo' if r.get('chao') == 'agua' else 'original'), 'ceu': r.get('ceu'),
+        'vista': r.get('vista', 'frente'), 'tamanho': r.get('tamanho', 40),
         'fundoSrc': data_uri(fimg, 'JPEG', quality=82), 'chaoSrc': data_uri(chao, 'JPEG', quality=80), 'elementos': elems,
     }
     if previa:

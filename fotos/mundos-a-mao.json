@@ -1,5 +1,5 @@
 {
-  "_como": "Mundo de cada foto, montado à mão (experimento 'mundo à mão'). Coordenadas em % da foto (x da esquerda, y de cima). horizonte: altura (em %) da linha do horizonte; abaixo dela é chão. fundo: a que distância (m) fica o fundo em volta. cada elemento: contorno à mão (poligono) e como recortar (recorte: 'grabcut' = pela cor, a partir do contorno; 'escuro' = o que é escuro dentro do contorno; 'poligono' = o contorno exato). chao_projetado: false = o chão usa só o pedaço repetido (sem projetar a foto nele). O elemento fica de pé no chão na distância que o pé dele na foto indica; 'distancia'/'altura' em metros fixam isso à mão. 'solido' = raio (m) que bloqueia o boneco. 'copias' = quantas cópias espalhar pelo mundo, fora do que a foto mostra. Rode: python3 tools/gerar_mundos.py campo: o campo de visão da foto em graus (teleobjetiva ~25-35, paisagem ~50-60); altura_camera: de que altura (m) a foto foi tirada. lados: o que aparece pros lados em volta ('original' = a foto como é, espelhada; 'fundo' = a foto sem os elementos). Sem isso: 'fundo' na água, 'original' no resto.",
+  "_como": "Mundo de cada foto, montado à mão (experimento 'mundo à mão'). Coordenadas em % da foto (x da esquerda, y de cima). horizonte: altura (em %) da linha do horizonte; abaixo dela é chão. fundo: a que distância (m) fica o fundo em volta. cada elemento: contorno à mão (poligono) e como recortar (recorte: 'grabcut' = pela cor, a partir do contorno; 'escuro' = o que é escuro dentro do contorno; 'poligono' = o contorno exato). chao_projetado: false = o chão usa só o pedaço repetido (sem projetar a foto nele). O elemento fica de pé no chão na distância que o pé dele na foto indica; 'distancia'/'altura' em metros fixam isso à mão. 'solido' = raio (m) que bloqueia o boneco. 'copias' = quantas cópias espalhar pelo mundo, fora do que a foto mostra. Rode: python3 tools/gerar_mundos.py campo: o campo de visão da foto em graus (teleobjetiva ~25-35, paisagem ~50-60); altura_camera: de que altura (m) a foto foi tirada. lados: o que aparece pros lados em volta ('original' = a foto como é, espelhada; 'fundo' = a foto sem os elementos). Sem isso: 'fundo' na água, 'original' no resto. vista: 'cima' = foto tirada de cima (drone): ela vira o próprio chão (ou água), deitada, cobrindo 'tamanho' metros de largura, com os elementos deitados nela onde aparecem.",
   "Red Deers I": {
     "horizonte": 65,
     "fundo": 28,
@@ -233,6 +233,9 @@
     "campo": 55
   },
   "barco": {
+    "vista": "cima",
+    "tamanho": 40,
+    "chao_recorte": [3, 3, 30, 30],
     "horizonte": -60,
     "fundo": 45,
     "chao": "agua",
