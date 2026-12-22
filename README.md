@@ -202,7 +202,8 @@ quadros. No celular tem joystick e botões. O jogo salva no navegador
 
 `experimentos/acervo/` é o começo da terceira história de
 `historia/tres-historias.md`: a abertura, o primeiro ato e o ciclo do segundo.
-O jogo não tem falas nem tutorial; o resto desta seção estraga a surpresa.
+O jogo não tem falas, só umas dicas curtas até a primeira foto; o resto desta
+seção estraga a surpresa.
 
 A mata junta as três fotos *Red Deers* num lugar só. Cada corça toca um
 instrumento e tem um jeito de deixar chegar perto:
