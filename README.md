@@ -198,6 +198,45 @@ Q segura o Ângulo, R faz o Mergulho, Tab trava num alvo, E usa espelhos e
 quadros. No celular tem joystick e botões. O jogo salva no navegador
 (`foto-world-abismo`).
 
+## Acervo (a história da mata)
+
+`experimentos/acervo/` é o começo da terceira história de
+`historia/tres-historias.md`: a abertura, o primeiro ato e o ciclo do segundo.
+O jogo não tem falas nem tutorial; o resto desta seção estraga a surpresa.
+
+A mata junta as três fotos *Red Deers* num lugar só. Cada corça toca um
+instrumento e tem um jeito de deixar chegar perto:
+
+- a que pasta: ande quando ela come, pare quando ela ergue a cabeça;
+- a deitada: chegue só pela sombra;
+- a que olha: ande devagar e sem parar. Correr espanta as três.
+
+Perto de cada uma há uma câmera num tripé. Com a corça calma, o foco e o
+enquadramento certos, a mata vira a foto de verdade. Fotografar leva a corça
+(e a música dela) pro museu e deixa um **Recorte** no lugar: um buraco branco
+que caça quem voltar. Pra fechar o buraco, desenhe a corça por cima dele. Ela
+volta feita com os seus riscos.
+
+| | |
+|---|---|
+| W A S D, shift | anda, corre |
+| mouse | olha; na câmera, enquadra; na briga, é o lápis (segure o botão pra riscar) |
+| E | usa a câmera, chega perto do quadro |
+| espaço | esquiva; na câmera, fotografa |
+| rodinha ou W/S | foco |
+
+No celular: direcional, arrastar pra olhar (ou riscar), e os botões de mão e
+esquiva. O menu tem três níveis de gráficos; o jogo também baixa a resolução
+sozinho se o aparelho não aguentar.
+
+O progresso fica no navegador (`foto-world-acervo`). As corças, a casca e as
+folhas ficam em `fotos/acervo.js`, gerado a partir das fotos por
+
+```bash
+pip install numpy scipy scikit-image pillow
+python3 tools/gerar_acervo.py
+```
+
 ## Testar ideias sem estragar a versão principal
 
 O jogo da raiz (`index.html`) é a versão principal. Cada ideia nova pode virar
