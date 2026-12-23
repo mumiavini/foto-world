@@ -222,6 +222,14 @@ enquadramento certos, clique: a foto de verdade surge na câmera. Ela leva a cor
 que caça quem voltar. Pra fechar o buraco, desenhe a corça por cima dele. Ela
 volta feita com os seus riscos.
 
+Depois da primeira foto abre, perto de um prego vazio do museu, a porta de
+**Zadar**: o cais no fim da tarde, com o órgão do mar tocando sozinho. Lá não se
+persegue ninguém. O veleiro cruza devagar e sempre volta: foque nele no visor e
+espere ele chegar no lugar certo do quadro. A foto leva o barco, as vozes e as
+ondas, e deixa nove vazios parados na beira. Desenhe um por um, de longe, porque
+pisar no vazio apaga o boneco; a cada pessoa, um pedaço do veleiro se desenha
+sozinho no mar.
+
 | | |
 |---|---|
 | W A S D, shift | anda, corre |
@@ -240,6 +248,14 @@ folhas ficam em `fotos/acervo.js`, gerado a partir das fotos por
 ```bash
 pip install numpy scipy scikit-image pillow
 python3 tools/gerar_acervo.py
+```
+
+Zadar está em `experimentos/acervo/zadar.js`. A foto (`fotos/zadar-veleiro.jpg`)
+e as pessoas do cais vão pra `fotos/acervo-zadar.js`, que só carrega depois da
+primeira foto e sai de
+
+```bash
+python3 tools/gerar_zadar.py
 ```
 
 ## Testar ideias sem estragar a versão principal
