@@ -237,6 +237,14 @@ a manhã inteira: fica noite, e a montanha vira um vazio. Volte ao tripé e
 contorne a montanha num traço só, sem soltar o lápis e sem deixar o vento
 empurrar. Quando a linha fecha, o sol nasce.
 
+Depois do Tucum abre, na parede da esquerda, a porta de **Triberg**: um campo de
+neve na Floresta Negra. A foto ainda não existe lá: quem desenha as linhas é
+você, andando pelos sulcos (a neve abre, e cada passo toca uma nota de uma caixa
+de música). Com as três linhas feitas, volte ao tripé. Depois do clique tudo vira
+papel branco, com cinco coisas escondidas. Ache pelo tique-taque e desenhe cada
+uma. Longe de tudo, o traço do boneco vai sumindo; perto do que já foi desenhado,
+ele volta.
+
 | | |
 |---|---|
 | W A S D, shift | anda, corre |
@@ -265,7 +273,10 @@ primeira foto e sai de
 python3 tools/gerar_zadar.py
 ```
 
-O Tucum é igual: `experimentos/acervo/tucum.js`, `fotos/tucum-pico-parana.jpg`,
+Triberg é igual: `triberg.js`, `fotos/triberg-linhas-na-neve.jpg`,
+`fotos/acervo-triberg.js` e `tools/gerar_triberg.py`.
+
+O Tucum também: `experimentos/acervo/tucum.js`, `fotos/tucum-pico-parana.jpg`,
 `fotos/acervo-tucum.js` e `tools/gerar_tucum.py`. Cada lugar só é montado quando
 se entra nele. O que se vê pela porta, no museu, é um retrato pronto
 (`experimentos/acervo/portas.js`), refeito por `node tools/portas_acervo.js`.
