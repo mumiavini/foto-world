@@ -9,13 +9,14 @@
    ===================================================================== */
 const LZ = { id: 'za', foto: 'Zadar veleiro', legenda: 'VELEIRO', sub: 'ZADAR', x: 0, z: .35, rot: 0, campo: 26, hor: .669, c: 1, s: 0, alvoFoco: .93, dist: 82 };
 LZ.mundo = (x, z, y = 0) => new THREE.Vector3(LZ.x + x, y, LZ.z + z); LZ.tripe = LZ.mundo(0, 0);
-const PORTA_Z = 2.7; // onde fica, na parede do museu, a porta que dá no cais
 
 const Z = (() => {
   const T = THREE, V3 = T.Vector3, MAR = -1.2, ESC = .01893, TAU = Math.PI * 2;
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }; // este arquivo carrega antes do jogo
   const cais = (x, z) => z >= -1 ? 0 : z >= -2.2 ? -.35 : z >= -3.4 ? -.7 : -1.05;
-  const o = { pronta: false, cena: null, fase: 0, alvo: 0, marV: 1, prog: 0, gente: [], barcoX: 62, cais, MAR, desenhado: false, acordou: false, frente: { p: new V3(), w: 0 } };
+  const o = { l: LZ, parede: 2.7, camZ: 13.4, pronta: false, cena: new T.Scene(), fase: 0, alvo: 0, marV: 1, prog: 0, gente: [], barcoX: 62, cais, MAR, desenhado: false, acordou: false, frente: { p: new V3(), w: 0 } };
+
+  o.aparece = () => S.fotos.length > 0; o.corPorta = () => S.fotos.includes('za') ? [.62, .66, 1.05, .35] : [1.25, .62, .38, 1];
 
   /* ---------- dados, carregados só quando a porta aparece ---------- */
   let vindo = null;
@@ -251,9 +252,9 @@ vec3 luzZ(vec3 k,vec3 n,vec3 p){ float f=smoothstep(-.35,1.,-n.z); vec3 a=uAmbC*
   /* ---------- montar ---------- */
   const portaG = new T.Group(); o.porta = { g: portaG, p: new V3(.55, 0, 9.4), rot: 0, on: true, k: 1 }; let RR = null, montando = null;
   o.monta = () => montando || (montando = (async () => {
-    await o.carrega(); const c = o.cena = zadar; o.fora = new T.Group(); ZU.tOnda.value = texOnda(); c.add(fazFundo(), fazCais(), o.fora); o.barco = fazBarco(); o.barcoG = new T.Group(); o.barcoG.add(o.barco); o.fora.add(o.barcoG); fazResto(c); o.gente = LUGAR.map((l, i) => new Pessoa(l, i)); for (const p of o.gente) c.add(p.g, p.anel);
-    portaG.add(new T.Mesh(new T.PlaneGeometry(1.25, 2.4).translate(0, 1.2, 0), new T.ShaderMaterial({ glslVersion: T.GLSL3, side: T.DoubleSide, vertexShader: 'out vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'precision highp float; layout(location=0) out highp vec4 cor; in vec2 vU; void main(){ vec2 e=min(vU,1.-vU)*vec2(1.25,2.4); float m=min(e.x,(1.-vU.y)*2.4); cor=vec4(m<.05?vec3(.30):vec3(1.05),1.); }' }))); portaG.position.copy(o.porta.p); c.add(portaG);
-    LZ.asp = 1.5; const cx = cena; cena = c; fazTripe(LZ); cena = cx; c.add(LZ.gt); RR = new T.WebGLRenderTarget(512, 288, { type: T.HalfFloatType, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter }); ZU.tRef.value = RR.texture;
+    await o.carrega(); const c = o.cena; o.fora = new T.Group(); ZU.tOnda.value = texOnda(); c.add(fazFundo(), fazCais(), o.fora); o.barco = fazBarco(); o.barcoG = new T.Group(); o.barcoG.add(o.barco); o.fora.add(o.barcoG); fazResto(c); o.gente = LUGAR.map((l, i) => new Pessoa(l, i)); for (const p of o.gente) c.add(p.g, p.anel);
+    portaG.add(portaBranca()); portaG.position.copy(o.porta.p); c.add(portaG);
+    LZ.asp = 1.5; fazTripe(LZ); c.add(LZ.gt); RR = new T.WebGLRenderTarget(512, 288, { type: T.HalfFloatType, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter }); ZU.tRef.value = RR.texture;
     if (S.fotos.includes('za')) { o.viraNoite(true); if (S.devolvidos.za) { o.desenhado = true; o.prog = 1; o.marV = 1; } for (const p of o.gente) if (S.za[p.i]) p.desenhada(S.za[p.i]); } o.poeProg(); pinta(); o.pronta = true;
   })().catch(e => { montando = null; throw e; }));
   const ANTES = {}; o.luzLa = la => { // o tripé, os riscos e o boneco usam a luz da mata: aqui ela vira outra
@@ -265,7 +266,12 @@ vec3 luzZ(vec3 k,vec3 n,vec3 p){ float f=smoothstep(-.35,1.,-n.z); vec3 a=uAmbC*
   o.devolve = () => { S.devolvidos.za = 1; salvar(); o.desenhado = true; som.porta(); museuPinta(); J.tinta = 1; };
 
   /* ---------- o veleiro passa, e volta ---------- */
-  o.naFoto = () => Math.abs(o.barcoX) < 3.6;
+  o.naFoto = () => Math.abs(o.barcoX) < 3.6; o.falta = () => 'espera'; o.avisos = { espera: 'Ainda não. Espere o veleiro chegar no lado esquerdo do quadro.' };
+  o.aoClicar = () => { o.barcoX = 0; }; o.entra = () => { }; o.chaoCam = (x, z) => Math.max(cais(x, z), -.7); o.luzBoneco = () => lerp(.80, .55, o.fase / 2);
+  o.limita = () => { J.p.x = clamp(J.p.x, -20.5, 20.5); J.p.z = clamp(J.p.z, -4.35, 12.6); for (const t of [...o.troncos, ...o.gente.map(p => ({ x: p.p.x, z: p.p.z, r: p.e === 'vazio' ? .12 : p.t === 'casal' || p.t === 'mao' ? .5 : .28 })), { x: LZ.tripe.x, z: LZ.tripe.z, r: .12 }]) { const a = J.p.x - t.x, b = J.p.z - t.z, q = Math.hypot(a, b), r = t.r + .18; if (q < r && q > 0) { J.p.x = t.x + a / q * r; J.p.z = t.z + b / q * r; } } };
+  o.usar = () => !S.fotos.includes('za') && Math.hypot(J.p.x - LZ.tripe.x, J.p.z - LZ.tripe.z) < 1.7 ? { p: new V3(LZ.tripe.x, cais(LZ.tripe.x, LZ.tripe.z) + 1.78, LZ.tripe.z), f: () => abreVisor(LZ) } : null;
+  o.dicaPorta = 'Dá pra ouvir o mar. Tem uma porta nova na parede.';
+  o.dicas = (dt, diz, conta_) => { const v = S.visto; if (!S.fotos.includes('za')) { if (!v.barco && conta_() > 30) diz('barco', 'O veleiro sempre volta. A câmera está no tripé, na beira.', 7); } else if (o.acordou && !S.devolvidos.za && !v.vazio) { const r = o.caca(); if (r && !r.prog && conta_() > 6) diz('vazio', TOUCH ? 'Desenhe com o dedo por cima do vazio. Não pise nele.' : 'Segure o clique e desenhe por cima do vazio. Não pise nele.', 8); } };
   o.passo = dt => {
     const viva = !S.fotos.includes('za'), t = U.uT.value; ZU.uT.value = t; if (viva) { o.alvo = visor.on ? 1 : Math.min(.55, o.alvo + dt / 260); if (visor.on) o.fase = Math.min(1, o.fase + dt / 7); else if (o.fase < o.alvo) o.fase = Math.min(o.alvo, o.fase + dt / 60); }
     o.marV = lerp(o.marV, viva || o.desenhado ? 1 : 0, dampK(viva ? 4 : .5, dt)); ZU.uMarV.value = o.marV; ZU.uMarT.value += dt * o.marV; pinta(); U.uCeuC.value.copy(ZU.uAmbC.value);
@@ -282,7 +288,7 @@ vec3 luzZ(vec3 k,vec3 n,vec3 p){ float f=smoothstep(-.35,1.,-n.z); vec3 a=uAmbC*
     let m = null, md = 70; for (const p of o.gente) if (p.e === 'vazio' && p.dist() < 7) for (const a of p.telaAnc()) if (a.z < 1) { const d = Math.hypot(a.x - x, a.y - y); if (d < md) { md = d; m = p; } } if (m) perto = m; return m; };
 
   /* ---------- o reflexo do que está no mar ---------- */
-  o.reflete = c => { const w = Q.espelho ? Math.round(dim.w * .5) : 384, h = Math.max(2, Math.round(w * dim.h / dim.w)); if (RR.width !== w || RR.height !== h) RR.setSize(w, h); ZU.uPxR.value.set(1 / dim.w, 1 / dim.h); ZU.uFoc.value = dim.h / (2 * Math.tan(c.fov * Math.PI / 360)); const esc = [], F = o.fora; for (const q of zadar.children) if (q !== F && q.visible) { q.visible = false; esc.push(q); } F.scale.y = -1; F.position.y = 2 * MAR; ZU.uVira.value = 1; const tr = ZU.tRef.value; ZU.tRef.value = null; renderer.setRenderTarget(RR); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(zadar, c); ZU.tRef.value = tr; F.scale.y = 1; F.position.y = 0; ZU.uVira.value = 0; esc.forEach(q => { q.visible = true; }); };
+  o.prepara = c => { const w = Q.espelho ? Math.round(dim.w * .5) : 384, h = Math.max(2, Math.round(w * dim.h / dim.w)); if (RR.width !== w || RR.height !== h) RR.setSize(w, h); ZU.uPxR.value.set(1 / dim.w, 1 / dim.h); ZU.uFoc.value = dim.h / (2 * Math.tan(c.fov * Math.PI / 360)); const esc = [], F = o.fora; for (const q of o.cena.children) if (q !== F && q.visible) { q.visible = false; esc.push(q); } F.scale.y = -1; F.position.y = 2 * MAR; ZU.uVira.value = 1; const tr = ZU.tRef.value; ZU.tRef.value = null; renderer.setRenderTarget(RR); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(o.cena, c); ZU.tRef.value = tr; F.scale.y = 1; F.position.y = 0; ZU.uVira.value = 0; esc.forEach(q => { q.visible = true; }); };
 
   /* ---------- som: ondas, órgão do mar, conversa ---------- */
   let sm = null; const FREQ = { a: [98, 146.8, 196, 246.9, 293.7, 329.6], b: [130.8, 196, 261.6, 329.6, 392, 440] };
@@ -292,10 +298,12 @@ vec3 luzZ(vec3 k,vec3 n,vec3 p){ float f=smoothstep(-.35,1.,-n.z); vec3 a=uAmbC*
   function sopra(f, t, d, v) { const X_ = som.ctx, a = X_.createGain(); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(v, t + d * .38); a.gain.linearRampToValueAtTime(0, t + d); a.connect(sm.org); for (const [k, g, tp] of [[1, .7, 'sine'], [2, .16, 'sine'], [3, .10, 'triangle'], [1.003, .25, 'triangle']]) { const s = X_.createOscillator(), q = X_.createGain(); s.type = tp; s.frequency.setValueAtTime(f * k * .985, t); s.frequency.linearRampToValueAtTime(f * k, t + d * .3); q.gain.value = g; s.connect(q).connect(a); s.start(t); s.stop(t + d + .05); } const r = X_.createBufferSource(), b = X_.createBiquadFilter(), q = X_.createGain(); r.buffer = som.ruido; r.loop = true; b.type = 'bandpass'; b.frequency.value = f * 2; b.Q.value = 6; q.gain.value = .5; r.connect(b).connect(q).connect(a); r.start(t); r.stop(t + d); }
   function silaba(v, t, mudo) { const X_ = som.ctx, d = .09 + Math.random() * .13, a = X_.createGain(), p = X_.createStereoPanner ? X_.createStereoPanner() : X_.createGain(); if (p.pan) p.pan.value = v.pan; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(mudo ? .5 : .30, t + .025); a.gain.linearRampToValueAtTime(0, t + d); let s; if (mudo) { s = X_.createBufferSource(); s.buffer = som.ruido; } else { s = X_.createOscillator(); s.type = 'sawtooth'; const f = v.f * (.88 + Math.random() * .3); s.frequency.setValueAtTime(f, t); s.frequency.linearRampToValueAtTime(f * (.9 + Math.random() * .15), t + d); } for (const [fr, Q_] of [[[300, 430, 600, 720][Math.floor(Math.random() * 4)], 7], [[900, 1200, 1700, 2200][Math.floor(Math.random() * 4)], 9]]) { const b = X_.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = fr; b.Q.value = Q_; s.connect(b).connect(a); } a.connect(p).connect(sm.voz); s.start(t, ...(mudo ? [Math.random() * 2] : [])); s.stop(t + d + .02); return d; }
   /* mar, orgao, voz: volumes de 0 a 1; torto: a versão desenhada; mudo: só o ar da conversa */
-  o.som = ({ mar = 0, orgao = 0, voz = 0, pan = 0, torto = false, mudo = false }) => {
+  o.toca = ({ mar = 0, orgao = 0, voz = 0, pan = 0, torto = false, mudo = false }) => {
     if (!som.ctx || (!sm && mar + orgao + voz === 0)) return; const s = ligaSom(), X_ = som.ctx, t = X_.currentTime; s.mar.gain.setTargetAtTime(mar, t, .5); s.org.gain.setTargetAtTime(orgao, t, .5); s.voz.gain.setTargetAtTime(voz, t, .4); s.pan.pan?.setTargetAtTime(clamp(pan, -1, 1) * .7, t, .2);
     if (orgao > .01 && t > s.prox - .1) { const F = FREQ[s.ac++ % 4 < 2 ? 'a' : 'b'], n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) sopra(F[Math.floor(Math.random() * 6)] * (torto ? Math.pow(2, (Math.random() - .5) * 110 / 1200) : 1), t + .05 + i * (.25 + Math.random() * .5), 2.4 + Math.random() * 2.6, .15); s.prox = t + 2.2 + Math.random() * 2; }
     if (voz > .01) for (const v of s.vozes) if (t > v.prox - .06) { if (v.resta <= 0) { v.resta = 3 + Math.floor(Math.random() * 9); v.prox = t + .3 + Math.random() * 2.2; } else { v.resta--; const q = Math.max(t, v.prox); v.prox = q + silaba(v, q, mudo) + (Math.random() < .2 ? .09 : .015); } }
   };
+  o.som = () => { const b = ss(14, -3, J.p.z), levada = S.fotos.includes('za'); if (!levada) o.toca({ mar: .20 + .22 * b, orgao: .34 + .30 * b, voz: .11 * ss(9, 0, J.p.z) * (visor.on ? .5 : 1) }); else if (!S.devolvidos.za) o.toca({ mar: .015, voz: visor.bateu ? 0 : .10, mudo: true }); else o.toca({ mar: .20 + .2 * b, orgao: .30 + .25 * b, voz: .10, torto: true }); };
+  o.somMuseu = (d, df, pp, pq) => { const l = S.fotos.includes('za') && !S.devolvidos.za; o.toca({ mar: l ? 0 : .22 * ss(13, 1, d), orgao: l ? .10 + .42 * ss(14, 2, df) : .26 * ss(11, 1, d), pan: l ? pq : pp, torto: !!S.devolvidos.za }); }; o.cala = () => o.toca({});
   return o;
 })();

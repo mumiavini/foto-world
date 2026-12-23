@@ -230,6 +230,13 @@ ondas, e deixa nove vazios parados na beira. Desenhe um por um, de longe, porque
 pisar no vazio apaga o boneco; a cada pessoa, um pedaço do veleiro se desenha
 sozinho no mar.
 
+Depois da foto de Zadar abre a porta do **Tucum**: o cume antes do sol, com o
+Pico Paraná na frente. Ali o sol só sobe quando você para, e volta quando você
+anda. A foto é a do céu pegando fogo, um pouco antes de o sol aparecer. Ela leva
+a manhã inteira: fica noite, e a montanha vira um vazio. Volte ao tripé e
+contorne a montanha num traço só, sem soltar o lápis e sem deixar o vento
+empurrar. Quando a linha fecha, o sol nasce.
+
 | | |
 |---|---|
 | W A S D, shift | anda, corre |
@@ -257,6 +264,11 @@ primeira foto e sai de
 ```bash
 python3 tools/gerar_zadar.py
 ```
+
+O Tucum é igual: `experimentos/acervo/tucum.js`, `fotos/tucum-pico-parana.jpg`,
+`fotos/acervo-tucum.js` e `tools/gerar_tucum.py`. Cada lugar só é montado quando
+se entra nele. O que se vê pela porta, no museu, é um retrato pronto
+(`experimentos/acervo/portas.js`), refeito por `node tools/portas_acervo.js`.
 
 ## Testar ideias sem estragar a versão principal
 
