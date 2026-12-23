@@ -245,6 +245,13 @@ papel branco, com cinco coisas escondidas. Ache pelo tique-taque e desenhe cada
 uma. Longe de tudo, o traço do boneco vai sumindo; perto do que já foi desenhado,
 ele volta.
 
+Depois de Triberg abre, ao lado, a porta de **Hamburgo**: a estação às sete da
+manhã, quase toda no escuro. O boneco é feito de tinta, e na sombra a tinta some:
+atravesse a plataforma pelo sol que entra dos vidros (ou perto de uma lâmpada),
+suba na passarela e fotografe sem o trem na frente do sol. A foto leva a luz.
+Ficam sete pessoas esperando, que ainda brilham um pouco; quem você desenha
+acende, e abre caminho pra próxima.
+
 | | |
 |---|---|
 | W A S D, shift | anda, corre |
@@ -273,7 +280,11 @@ primeira foto e sai de
 python3 tools/gerar_zadar.py
 ```
 
-Triberg é igual: `triberg.js`, `fotos/triberg-linhas-na-neve.jpg`,
+Hamburgo é igual: `hamburgo.js`, `fotos/hamburgo-estacao.jpg`,
+`fotos/acervo-hamburgo.js` e `tools/gerar_hamburgo.py`. As peças que os lugares
+novos dividem (montar malhas, cabos, o vazio que se desenha) ficam em `comum.js`.
+
+Triberg também: `triberg.js`, `fotos/triberg-linhas-na-neve.jpg`,
 `fotos/acervo-triberg.js` e `tools/gerar_triberg.py`.
 
 O Tucum também: `experimentos/acervo/tucum.js`, `fotos/tucum-pico-parana.jpg`,

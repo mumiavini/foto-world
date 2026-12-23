@@ -150,7 +150,7 @@ def sdf(p, L, cores=False):
 
 def malha(L, h):
     pts = np.array([q for l in L for q in (l[2], l[3])]); r = max(max(l[4], l[5]) for l in L)
-    lo, hi = pts.min(0) - .13, pts.max(0) + .13; del r
+    r = max(.13, r + .02); lo, hi = pts.min(0) - r, pts.max(0) + r
     ax = [np.arange(lo[i], hi[i] + h, h) for i in range(3)]
     vol = np.empty([len(a) for a in ax], np.float32)
     for i, x in enumerate(ax[0]):

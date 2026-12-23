@@ -111,9 +111,11 @@ button{font:inherit;color:inherit}
 <script src="../../fotos/profundidade.js"></script>
 <script src="../../fotos/acervo.js"></script>
 <script src="portas.js"></script>
+<script src="comum.js"></script>
 <script src="zadar.js"></script>
 <script src="tucum.js"></script>
 <script src="triberg.js"></script>
+<script src="hamburgo.js"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -153,7 +155,7 @@ renderer.autoClear = false; renderer.outputEncoding = T.LinearEncoding; renderer
 const floresta = new T.Scene(), museu = new T.Scene();
 let cena = floresta;
 // os lugares atrás das portas do museu, cada um no seu arquivo. W é aquele onde se está, ou null
-const MUNDOS = [Z, M, TB]; let W = null; for (const m of MUNDOS) m.lado = m.lado || 1; // 1: parede da direita; -1: da esquerda
+const MUNDOS = [Z, M, TB, HB]; let W = null; for (const m of MUNDOS) m.lado = m.lado || 1; // 1: parede da direita; -1: da esquerda
 const cam = new T.PerspectiveCamera(52, 1, .06, 220);
 
 /* ---------- a luz, igual pra tudo ---------- */
@@ -449,7 +451,7 @@ const pp = {
   foco: passe(`uniform sampler2D tA,tProf; uniform vec2 uPx; uniform float uR,uNear,uFar,uFoco,uAsp; float dl(float z){ return uNear*uFar/(uFar-z*(uFar-uNear)); }
     void main(){ float d0=dl(texture(tProf,vU).r); vec3 s=vec3(0.); float w=0.; float r=1.; float c0=uR*(.35+.65*clamp(abs(1./d0-1./uFoco)*uFoco,0.,1.)); 
       for(int i=0;i<46;i++){ float a=float(i)*2.39996; float k=sqrt((float(i)+.5)/46.); vec2 o=vec2(cos(a),sin(a)*uAsp)*k*c0; vec3 c=texture(tA,vU+o).rgb; float p=1.+min(dot(c,vec3(.6)),2.5); s+=c*p; w+=p; } cor=vec4(s/w,1.); }`, { tA: lt, tProf: { value: null }, uPx: { value: new T.Vector2() }, uR: { value: 0 }, uNear: { value: .06 }, uFar: { value: 220 }, uFoco: { value: 8 }, uAsp: { value: 1 } }),
-  fim: passe(`uniform sampler2D tA,tAr,tB1,tB2,tB3,tFoto; uniform float uT,uAr,uBr,uFotoM,uMuseu,uExp,uVin,uCinza; uniform vec4 uRet; uniform vec2 uPx;
+  fim: passe(`uniform sampler2D tA,tAr,tB1,tB2,tB3,tFoto; uniform float uT,uAr,uBr,uFotoM,uMuseu,uExp,uVin,uCinza,uContr; uniform vec4 uRet; uniform vec2 uPx;
     vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
     float gr(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233))+uT*7.)*43758.5453); }
     void main(){ vec3 c=texture(tA,vU).rgb; if(uAr>0.) c+=texture(tAr,vU).rgb*uAr; c+=(texture(tB1,vU).rgb*.45+texture(tB2,vU).rgb*.35+texture(tB3,vU).rgb*.40)*uBr;
@@ -461,10 +463,10 @@ const pp = {
       } else if(uMuseu>1.5){ // Zadar: as cores já saem da foto; só o que passa do branco é que dobra
         c=max(c,0.); c=mix(c,.72+.28*(1.-exp(-(c-.72)/.28)),step(.72,c)); float m=dot(c,vec3(.3,.59,.11)); c=mix(c,vec3(m)*vec3(.92,.96,1.1),uCinza*.5);
       } else c=clamp(c,0.,1.);
-      c=pow(max(c,0.),vec3(1./2.2));
+      c=pow(max(c,0.),vec3(1./2.2)); if(uContr>0.) c=mix(c,c*c*(3.-2.*c),uContr);
       if(uFotoM>0.){ vec2 q=(vU-uRet.xy)/uRet.zw; if(all(greaterThan(q,vec2(0.)))&&all(lessThan(q,vec2(1.)))) c=mix(c,texture(tFoto,q).rgb,uFotoM); }
       vec2 v=vU-.5; c*=1.-dot(v,v)*uVin; c+=(gr(gl_FragCoord.xy)-.5)*(uMuseu<.5?.030:uMuseu>1.5?.022:.012);
-      cor=vec4(c,1.); }`, { tA: { value: null }, tAr: { value: null }, tB1: { value: null }, tB2: { value: null }, tB3: { value: null }, tFoto: { value: null }, uT: U.uT, uAr: { value: 0 }, uBr: { value: 1 }, uFotoM: { value: 0 }, uMuseu: { value: 0 }, uExp: { value: 1.16 }, uVin: { value: .75 }, uCinza: { value: 0 }, uRet: { value: new T.Vector4(0, 0, 1, 1) }, uPx: { value: new T.Vector2() } }),
+      cor=vec4(c,1.); }`, { tA: { value: null }, tAr: { value: null }, tB1: { value: null }, tB2: { value: null }, tB3: { value: null }, tFoto: { value: null }, uT: U.uT, uAr: { value: 0 }, uBr: { value: 1 }, uFotoM: { value: 0 }, uMuseu: { value: 0 }, uExp: { value: 1.16 }, uVin: { value: .75 }, uCinza: { value: 0 }, uContr: { value: 0 }, uRet: { value: new T.Vector4(0, 0, 1, 1) }, uPx: { value: new T.Vector2() } }),
 };
 function redimensiona() {
   const w = innerWidth, h = innerHeight; let px = Math.min(devicePixelRatio || 1, Q.px) * (dim.esc || 1); if (QS.get('px')) px = +QS.get('px');
@@ -484,7 +486,7 @@ function desenha() {
   if (fl && Q.vol) { const u = pp.ar.uniforms; u.tProf.value = RT.cru.depthTexture; u.uInv.value.copy(cam.projectionMatrix).multiply(cam.matrixWorldInverse).invert(); u.uOlho.value.copy(cam.position); roda(pp.ar, RT.ar); embaca(RT.ar, RT.ar2, 1.2); F.tAr.value = RT.ar.texture; F.uAr.value = 1; } else { F.uAr.value = 0; F.tAr.value = null; }
   const mt = (a, b, d) => { lt.value = a.texture; pp.claro.uniforms.uD.value.set(d / dim.w, d / dim.h); roda(pp.claro, b); };
   mt(base, RT.b1, 2); embaca(RT.b1, RT.b1b, 1.3); pp.borra.uniforms.uD.value.set(1 / RT.b1.width, 0); lt.value = RT.b1.texture; roda(pp.borra, RT.b2); embaca(RT.b2, RT.b2b, 1.4); lt.value = RT.b2.texture; pp.borra.uniforms.uD.value.set(1 / RT.b2.width, 0); roda(pp.borra, RT.b3); embaca(RT.b3, RT.b3b, 1.4);
-  F.tA.value = base.texture; F.tB1.value = RT.b1.texture; F.tB2.value = RT.b2.texture; F.tB3.value = RT.b3.texture; F.uMuseu.value = fl ? 0 : zd ? 2 : 1; F.uBr.value = fl ? 1 : zd ? .8 : .25; F.uExp.value = fl ? 1.16 : 1; F.uVin.value = fl ? .85 : zd ? .5 : .22; F.uPx.value.set(1 / dim.w, 1 / dim.h);
+  F.tA.value = base.texture; F.tB1.value = RT.b1.texture; F.tB2.value = RT.b2.texture; F.tB3.value = RT.b3.texture; F.uMuseu.value = fl ? 0 : zd ? 2 : 1; F.uContr.value = zd ? W.contraste || 0 : 0; F.uBr.value = fl ? 1 : zd ? W.brilho ?? .8 : .25; F.uExp.value = fl ? 1.16 : 1; F.uVin.value = fl ? .85 : zd ? .5 : .22; F.uPx.value.set(1 / dim.w, 1 / dim.h);
   roda(pp.fim, null);
 }
 /* =====================================================================
@@ -934,7 +936,7 @@ function moverBoneco(dt) {
   else { const z = SALA.z - .35, noVao = Math.abs(J.p.x) < .62; J.p.x = noVao && J.p.z > z ? clamp(J.p.x, -.6, .6) : clamp(J.p.x, -SALA.x + .4, SALA.x - .4); J.p.z = clamp(J.p.z, -z, noVao ? SALA.z + 1.2 : z); J.y = 0; } void T_;
 }
 function esquiva() { if (modo !== 'mundo' || J.esq > 0 || J.deitado > .1 || J.caido || J.esfria > U.uT.value) return; let dx = J.vx, dz = J.vz; if (J.vel < .4) { dx = Math.cos(J.giro); dz = -Math.sin(J.giro); } const n = Math.hypot(dx, dz); J.esqD.set(dx / n, 0, dz / n); J.esq = .36; J.imune = Math.max(J.imune, .42); J.esfria = U.uT.value + .62; som.esquiva(); }
-async function apagado() { J.caido = true; const B = $('branco').style; B.transition = 'opacity 1.1s'; B.opacity = 1; await sleep(1.5); const zd = !!W, c = zd ? new V3(W.porta.p.x, 0, W.porta.p.z - 1.3) : porta.on ? porta.p : LUGARES[0].mundo(0, 5); J.p.set(c.x, 0, c.z); J.vx = J.vz = 0; J.tinta = 1; J.caido = false; if (zd) { J.y = chao(c.x, c.z); ori.yaw = 0; } const r = zd ? null : caca(); for (const id in bichos) { const q = bichos[id].recorte; if (q && q.e !== 'dorme') { q.b.p.copy(q.b.casa); q.b.pulo = 0; q.vai('ronda'); } } void r; poeCam(9); B.transition = 'opacity 1.6s'; B.opacity = 0; }
+async function apagado() { J.caido = true; const B = $('branco').style; B.transition = 'opacity 1.1s'; B.opacity = 1; await sleep(1.5); const zd = !!W, c = zd ? deOnde(W) : porta.on ? porta.p : LUGARES[0].mundo(0, 5); J.p.set(c.x, 0, c.z); J.vx = J.vz = 0; J.tinta = 1; J.caido = false; if (zd) { J.y = chao(c.x, c.z); ori.yaw = c.yaw; } const r = zd ? null : caca(); for (const id in bichos) { const q = bichos[id].recorte; if (q && q.e !== 'dorme') { q.b.p.copy(q.b.casa); q.b.pulo = 0; q.vai('ronda'); } } void r; poeCam(9); B.transition = 'opacity 1.6s'; B.opacity = 0; }
 
 /* ---------- câmera ---------- */
 const olho = new V3(), foco = new V3();
@@ -978,10 +980,11 @@ const portaBranca = () => new T.Mesh(new T.PlaneGeometry(1.25, 2.4).translate(0,
 async function abrePortas() { // o que se vê por cada porta é um retrato já pronto (portas.js): o lugar só é montado quando se entra
   for (let i = 0; i < MUNDOS.length; i++) { const m = MUNDOS[i], g = portas[i]; if (!m.aparece()) continue; const v = S.fotos.includes(m.l.id) && !S.devolvidos[m.l.id] ? 1 : 0; g.visible = true; chaoM.material.uniforms.uPz.value[i].set(...m.corPorta()); if (g.userData.v_ === v) continue; g.userData.v_ = v; const u = g.userData.v.material.uniforms; try { u.tM.value = tex(await carregaImg(window.PORTAS[m.l.id][v])); u.uTem.value = 1; } catch (e) { console.warn(e); } }
 }
+const deOnde = m => m.nasce || { x: m.porta.p.x - .1, z: m.porta.p.z - 1.3, yaw: 0 }; // onde se aparece ao entrar, ou depois de apagar
 async function proMundo(m) {
   modo = 'passa'; const P_ = $('preto').style; P_.transition = 'opacity .8s'; P_.opacity = 1; som.porta(); som.vento(0); for (const l of LUGARES) som.canta(l.id, 0, 0, 0); await sleep(.9);
   try { await m.monta(); } catch (e) { console.warn(e); dica('Não deu pra abrir essa porta agora. Veja a internet e tente de novo.', 6); J.p.x = (SALA.x - 2) * m.lado; modo = 'mundo'; P_.opacity = 0; return; }
-  W = m; cena = m.cena; cena.add(boneco.raiz); m.luzLa(true); m.acordou = S.fotos.includes(m.l.id); m.entra(); J.p.set(m.porta.p.x - .1, 0, m.porta.p.z - 1.3); J.y = chao(J.p.x, J.p.z); J.giro = Math.PI / 2; J.vx = J.vz = 0; J.tinta = 1; presoT = 0; m.frente.w = 0; ori.yaw = 0; ori.pit = .02; ori.d = 3.2; m.passo(0); poeCam(9); document.body.classList.remove('claro'); calado = 0; tMundo = 0; modo = 'mundo'; await sleep(.2); P_.transition = 'opacity 2.6s'; P_.opacity = 0;
+  W = m; cena = m.cena; cena.add(boneco.raiz); m.luzLa(true); m.acordou = S.fotos.includes(m.l.id); m.entra(); const n = deOnde(m); J.p.set(n.x, 0, n.z); J.y = chao(n.x, n.z); J.giro = n.yaw + Math.PI / 2; J.vx = J.vz = 0; J.tinta = 1; presoT = 0; m.frente.w = 0; ori.yaw = n.yaw; ori.pit = n.pit ?? .02; ori.d = 3.2; m.passo(0); poeCam(9); document.body.classList.remove('claro'); calado = 0; tMundo = 0; modo = 'mundo'; await sleep(.2); P_.transition = 'opacity 2.6s'; P_.opacity = 0;
 }
 async function praMata() {
   modo = 'passa'; const P_ = $('preto').style; P_.transition = 'opacity .9s'; P_.opacity = 1; await sleep(1); cena = floresta; floresta.add(boneco.raiz); const q = porta.on ? porta : { p: LUGARES[0].mundo(.2, 5.2), rot: 0 }; if (!porta.on) { poePorta(q.p.clone(), 0); } const n = new V3(-Math.sin(q.rot), 0, -Math.cos(q.rot)); J.p.copy(q.p).addScaledVector(n, 1.3); J.y = relevo(J.p.x, J.p.z); J.giro = q.rot + Math.PI / 2; J.vx = J.vz = 0; ori.yaw = q.rot; ori.pit = -.05; poeCam(9); document.body.classList.remove('claro'); calado = LUGARES.some(l => S.fotos.includes(l.id) && !S.devolvidos[l.id]) ? 1 : 0; som.vento(calado ? .014 : .032); tMundo = 0; modo = 'mundo'; await sleep(.2); P_.transition = 'opacity 2.2s'; P_.opacity = 0;
@@ -1073,7 +1076,7 @@ async function comecar() {
 (async () => {
   try { await monta(); } catch (e) { console.error(e); $('erro').hidden = false; $('erro').textContent = 'Não deu pra montar a cena: ' + e.message; return; }
   J.y = relevo(J.p.x, J.p.z); const a = bichos.rd1.p; ori.yaw = Math.atan2(-(a.x - J.p.x), -(a.z - J.p.z)) + .10; J.giro = ori.yaw + 2.2; poeCam(9); passo(.016); quadro();
-  if (QS.has('teste')) { window.__j = { J, S, U, visor, ori, cam, bichos, extras, grupo, LUGARES, passo, quadro, porta, quadros, tecla, joy, lap, clicar, abreVisor, fechaVisor, proMuseu, praMata, comecar, caca, noSol, Recorte, esquiva, focar, ANC, renderer, get modo() { return modo; }, set modo(m) { modo = m; }, get cena() { return cena === museu ? 'museu' : W ? ['zadar', 'tucum', 'triberg'][MUNDOS.indexOf(W)] : 'floresta'; }, dim, usar, pp, relevo, poeCam, museuPinta, Z, LZ, M, LM, TB, LT, MUNDOS, portas, proMundo, proZadar: () => proMundo(Z), abrePortas, som, dica }; document.title = 'pronto'; }
+  if (QS.has('teste')) { window.__j = { J, S, U, visor, ori, cam, bichos, extras, grupo, LUGARES, passo, quadro, porta, quadros, tecla, joy, lap, clicar, abreVisor, fechaVisor, proMuseu, praMata, comecar, caca, noSol, Recorte, esquiva, focar, ANC, renderer, get modo() { return modo; }, set modo(m) { modo = m; }, get cena() { return cena === museu ? 'museu' : W ? ['zadar', 'tucum', 'triberg', 'hamburgo'][MUNDOS.indexOf(W)] : 'floresta'; }, dim, usar, pp, relevo, poeCam, museuPinta, Z, LZ, M, LM, TB, LT, HB, LH, MUNDOS, portas, proMundo, proZadar: () => proMundo(Z), abrePortas, som, dica }; document.title = 'pronto'; }
   $('comeco').firstElementChild.textContent = TOUCH ? 'toque' : 'clique'; $('comeco').addEventListener('click', comecar); if (!QS.has('teste')) requestAnimationFrame(laco);
 })();
 </script></body></html>
