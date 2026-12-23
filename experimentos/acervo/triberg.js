@@ -228,6 +228,7 @@ vec3 luzT(vec3 k,vec3 n,vec3 p,float trans,float sol){ float d=dot(n,uSolT); ret
 
   o.usar = () => !tirada() && Math.hypot(J.p.x, J.p.z) < 1.7 ? { p: new V3(0, alt(0, 0) + 1.78, 0), f: () => abreVisor(LT) } : null;
   o.dicas = (dt, diz, conta_) => { const v = S.visto; if (!tirada()) { if (!v.sulco && o.quanto() < .05 && conta_() > 12) diz('sulco', 'Tem uns sulcos na neve, descendo o campo. Ande por eles.', 7); else if (!v.tresl && o.naFoto() && !visor.on) diz('tresl', 'As linhas estão prontas. Volte pro tripé, no alto.', 6); } else if (o.acordou && !feita()) { const r = o.caca(); if (!v.tique && conta_() > 5) diz('tique', 'Tem alguma coisa aí. Siga o tique-taque.', 7); else if (v.tique && !v.neve && r && !r.prog && conta_() > 6) diz('neve', TOUCH ? 'Aqui. Desenhe com o dedo por cima.' : 'Aqui. Segure o clique e desenhe por cima.', 6); } };
+  o.pecas = { geoAbeto, fazRamoTex }; // o Eibsee usa os mesmos abetos
   o.dicaPorta = 'Abriu uma porta do outro lado do museu. Tem uma caixinha de música tocando.';
   return o;
 })();

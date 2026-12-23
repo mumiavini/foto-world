@@ -18,13 +18,13 @@ const CM = (() => {
 
   /* o vazio: um grupo (g), pontos por onde o lápis tem que passar (anc) e as linhas do esboço (lin) */
   class Vazio {
-    constructor({ g, p, anc, lin, meio, raio, limiar = .78, l, cena, claro = 1 }) { Object.assign(this, { g, p, anc, lin, meio, raio, limiar, cena, claro }); this.b = { ossos: [g], p, l }; this.e = 'vivo'; this.feitas = new Set(); this.prog = 0; }
+    constructor({ g, p, anc, lin, meio, raio, limiar = .78, l, cena, claro = 1, esc = 1 }) { Object.assign(this, { g, p, anc, lin, meio, raio, limiar, cena, claro, esc }); /* esc: a escala de g, pras coisas grandes */ this.b = { ossos: [g], p, l }; this.e = 'vivo'; this.feitas = new Set(); this.prog = 0; }
     dist() { return Math.hypot(J.p.x - this.p.x, J.p.z - this.p.z, (J.y - this.p.y) * 1.5); }
-    poeRiscos() { if (!this.riscos) { this.riscos = new Riscos(this.b, 900); this.riscos.fundo.material.uniforms.uK.value.multiplyScalar(this.claro); this.riscos.por(this.cena); } this.riscos.porCima(this.e === 'vazio'); }
+    poeRiscos() { if (!this.riscos) { this.riscos = new Riscos(this.b, 900); this.riscos.fundo.material.uniforms.uK.value.multiplyScalar(this.claro); for (const m of [this.riscos.fundo, this.riscos.tinta]) m.material.uniforms.uL.value *= this.traco || this.esc; this.riscos.por(this.cena); } this.riscos.porCima(this.e === 'vazio'); }
     telaAnc() { const v = new V3(); return this.anc.map((a, i) => { v.copy(a).applyMatrix4(this.g.matrixWorld); const w = v.clone(); v.project(cam); return { i, w, x: (v.x * .5 + .5) * innerWidth, y: (-v.y * .5 + .5) * innerHeight, z: v.z }; }); }
     risca(x, y, novo) {
       if (this.e !== 'vazio') return false; this.poeRiscos(); const A = this.an || (this.an = this.telaAnc()); let m = null, md = 1e9; for (const a of A) { if (a.z > 1) continue; const d = Math.hypot(a.x - x, a.y - y); if (d < md) { md = d; m = a; } } if (!m) return false; const R_ = this.riscos;
-      const esc = innerHeight / (2 * Math.tan(cam.fov * Math.PI / 360) * cam.position.distanceTo(m.w)), R = Math.max(TOUCH ? 28 : 19, esc * .11); if (md > Math.max(46, esc * .34)) { this.solto = true; return false; }
+      const esc = this.esc * innerHeight / (2 * Math.tan(cam.fov * Math.PI / 360) * cam.position.distanceTo(m.w)), R = Math.max(TOUCH ? 28 : 19, esc * .11); if (md > Math.max(46, esc * .34)) { this.solto = true; return false; }
       if (novo || this.solto || !R_.t.length) { R_.novo(.8); this.solto = false; } const dir = new V3(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1, .5).unproject(cam).sub(cam.position).normalize(), f = new V3(); cam.getWorldDirection(f); const w = cam.position.clone().addScaledVector(dir, m.w.clone().sub(cam.position).dot(f) / dir.dot(f)); w.applyMatrix4(this.g.matrixWorld.clone().invert()); const ul = R_.t[R_.t.length - 1].p, un = ul.length; if (!(un && Math.hypot(ul[un - 3] - w.x, ul[un - 2] - w.y, ul[un - 1] - w.z) < .022) && R_.total() < 620) R_.ponto(0, +w.x.toFixed(3), +w.y.toFixed(3), +w.z.toFixed(3));
       for (const a of A) if (Math.hypot(a.x - x, a.y - y) < R && !this.feitas.has(a.i)) { this.feitas.add(a.i); som.clique(); } this.prog = this.feitas.size / A.length; if (this.prog >= this.limiar) this.fecha(); return true;
     }

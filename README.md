@@ -252,11 +252,18 @@ suba na passarela e fotografe sem o trem na frente do sol. A foto leva a luz.
 Ficam sete pessoas esperando, que ainda brilham um pouco; quem você desenha
 acende, e abre caminho pra próxima.
 
+Depois de Hamburgo abre, no canto da direita, a porta do **Eibsee**: um lago
+verde embaixo da Zugspitze. Suba no barco, reme até a ilhota e fotografe com sol
+(a nuvem tira a cor da água). A foto leva tudo o que está em cima do lago, mas o
+reflexo fica. Reme, pare, espere a água acalmar e desenhe no vazio olhando pro
+espelho: o seu lápis aparece nele também. Um pato vai junto. Com as cinco coisas
+desenhadas, o mundo sobe da água de volta.
+
 | | |
 |---|---|
 | W A S D, shift | anda, corre |
 | mouse | olha; na câmera, enquadra; na briga, é o lápis (segure o botão pra riscar) |
-| E | usa a câmera, chega perto do quadro |
+| E | usa a câmera, chega perto do quadro, sobe no barco |
 | espaço | esquiva; na câmera, fotografa |
 | rodinha ou W/S | foco |
 
@@ -280,7 +287,11 @@ primeira foto e sai de
 python3 tools/gerar_zadar.py
 ```
 
-Hamburgo é igual: `hamburgo.js`, `fotos/hamburgo-estacao.jpg`,
+O Eibsee é igual: `eibsee.js`, `fotos/eibsee-lago.jpg`, `fotos/acervo-eibsee.js` e
+`tools/gerar_eibsee.py`. O reflexo é o mundo desenhado de novo, visto de baixo da
+água, e por isso ele continua lá quando o de cima some.
+
+Hamburgo também: `hamburgo.js`, `fotos/hamburgo-estacao.jpg`,
 `fotos/acervo-hamburgo.js` e `tools/gerar_hamburgo.py`. As peças que os lugares
 novos dividem (montar malhas, cabos, o vazio que se desenha) ficam em `comum.js`.
 
