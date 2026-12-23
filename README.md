@@ -58,6 +58,10 @@ python3 tools/gerar_fotos.py
 
 O museu cresce sozinho conforme o número de fotos.
 
+Fotos pesadas da câmera: `tools/encolher_fotos.py` reduz uma pasta inteira (3000
+px, sem localização) sem mexer nos originais. Roda no computador ou colado numa
+célula do Google Colab, direto no Drive.
+
 No experimento **achados**, cada foto esconde um item que o boneco acha
 lá dentro e pode usar. Qual item cada foto dá fica no campo `"achado"` de
 `fotos/lista.json`, por exemplo:
