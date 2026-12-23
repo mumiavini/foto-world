@@ -213,7 +213,7 @@ instrumento e tem um jeito de deixar chegar perto:
 - a que olha: ande devagar e sem parar. Correr espanta as três.
 
 Perto de cada uma há uma câmera num tripé. Com a corça calma, o foco e o
-enquadramento certos, a mata vira a foto de verdade. Fotografar leva a corça
+enquadramento certos, clique: a foto de verdade surge na câmera. Ela leva a corça
 (e a música dela) pro museu e deixa um **Recorte** no lugar: um buraco branco
 que caça quem voltar. Pra fechar o buraco, desenhe a corça por cima dele. Ela
 volta feita com os seus riscos.

@@ -45,7 +45,7 @@ button{font:inherit;color:inherit}
 #sinal.on{opacity:1}#sinal.claro{border-color:#222;color:#222;background:rgba(255,255,255,.5)}
 /* o visor da câmera */
 #visor{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .45s}
-#visor.on{opacity:1}
+#visor.on{opacity:1}#anel,#obturador,#sair{transition:opacity .35s}#visor.bateu :is(#anel,#obturador,#sair){opacity:0;pointer-events:none}
 #quadro{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 200vmax rgba(2,3,3,.93);border-radius:3px}
 #quadro i{position:absolute;width:26px;height:26px;border:1px solid rgba(243,239,230,.7)}
 #quadro i:nth-child(1){left:14px;top:14px;border-right:0;border-bottom:0}#quadro i:nth-child(2){right:14px;top:14px;border-left:0;border-bottom:0}
@@ -746,23 +746,29 @@ function focar(d) { if (!visor.on) return; const a = Math.floor(visor.foco * 46)
 async function abreVisor(l) {
   if (visor.on || modo !== 'mundo') return; modo = 'visor'; visor.l = l; visor.on = true; visor.k = 0; visor.foco = .08 + Math.random() * .1; visor.alvoFoco = .66; visor.yaw = (Math.random() < .5 ? -1 : 1) * .11; visor.pit = -.05; visor.mix = 0; visor.de = cam.position.clone(); visor.deQ = cam.quaternion.clone(); visor.deF = cam.fov; const t = await fotoTex(l.foto); l.asp = t.image.width / t.image.height; pp.fim.uniforms.tFoto.value = t; visorTam(); $('visor').classList.add('on'); $('sinal').classList.remove('on'); $('pad').classList.remove('on'); boneco.raiz.visible = false; l.gt.visible = false;
 }
-function fechaVisor() { if (!visor.on) return; visor.on = false; visor.l.gt.visible = true; visor.mix = 0; visor.borrao = 0; pp.fim.uniforms.uFotoM.value = 0; $('visor').classList.remove('on'); boneco.raiz.visible = true; cam.fov = 52; cam.updateProjectionMatrix(); if (TOUCH) $('pad').classList.add('on'); modo = 'mundo'; }
+function fechaVisor() { if (!visor.on || visor.bateu) return; visor.on = false; visor.quer = false; visor.rev = 0; visor.l.gt.visible = true; visor.mix = 0; visor.borrao = 0; pp.fim.uniforms.uFotoM.value = 0; $('visor').classList.remove('on'); boneco.raiz.visible = true; cam.fov = 52; cam.updateProjectionMatrix(); if (TOUCH) $('pad').classList.add('on'); modo = 'mundo'; }
 const EU = new T.Euler(0, 0, 0, 'YXZ'), QT = new T.Quaternion();
 function passoVisor(dt) {
   const l = visor.l, b = bichos[l.id], campo = l.campo * Math.PI / 180; visor.k = clamp(visor.k + dt / .55); const e = visor.k * visor.k * (3 - 2 * visor.k), t = U.uT.value;
   const pit0 = Math.atan((l.hor - .5) * 2 * Math.tan(campo / 2)); visor.treme = 1; const ty = Math.sin(t * .9) * .0022, tp = Math.sin(t * 1.23) * .0018; const alvo = l.mundo(0, 0); alvo.y = relevo(alvo.x, alvo.z) + 1.42;
   const bom = Math.hypot(visor.yaw, visor.pit), foco = Math.abs(visor.foco - visor.alvoFoco); const parada = b.modo === 'vivo' && b.estado === 'casa' && Math.hypot(b.p.x - b.casa.x, b.p.z - b.casa.z) < .5 && b.alerta < .5;
   const nit = ss(.30, .03, foco), amiga = b.laco >= .34, limite = !parada ? .30 : amiga ? 1 : .30 + b.laco; // ela só fica nítida pra quem chegou perto dela
-  const alinha = ss(.055, .012, bom); visor.falta = nit < .8 ? 'foco' : !parada ? 'calma' : !amiga ? 'laco' : '';
+  const alinha = ss(.055, .012, bom); visor.falta = nit < .93 ? 'foco' : !parada ? 'calma' : !amiga ? 'laco' : '';
   visor.borrao = lerp(visor.borrao, (1 - Math.min(nit, limite, .62 + .38 * alinha)) * .032, dampK(9, dt)); visor.dist = 8.4; if (nit > .6 && parada && amiga) { visor.yaw *= 1 - dampK(2.6, dt); visor.pit *= 1 - dampK(2.6, dt); } // foco certo: a câmera termina de se ajeitar sozinha
-  const m = visor.falta ? 0 : alinha; visor.mix = lerp(visor.mix, m, dampK(m > visor.mix ? 2.4 : 5, dt)); pp.fim.uniforms.uFotoM.value = ss(.05, .95, visor.mix); $('obturador').classList.toggle('pronto', visor.mix > .8);
+  const m = visor.falta ? 0 : alinha; visor.mix = lerp(visor.mix, m, dampK(m > visor.mix ? 2.4 : 5, dt)); // a foto de verdade só existe depois do clique: aí ela vai aparecendo por cima da mata
+  if (visor.bateu) { visor.rev = clamp(visor.rev + dt / 1.5); visor.borrao = 0; } pp.fim.uniforms.uFotoM.value = visor.bateu ? ss(.05, 1, visor.rev) : 0; if (visor.quer && (visor.falta || visor.mix > .8)) { visor.quer = false; if (!visor.falta) clicar(); }
+  $('obturador').classList.toggle('pronto', visor.mix > .8);
   EU.set(pit0 + visor.pit + tp, l.rot + visor.yaw + ty, 0); QT.setFromEuler(EU); cam.position.lerpVectors(visor.de, alvo, e); cam.quaternion.slerpQuaternions(visor.deQ, QT, e); const fv = 2 * Math.atan(Math.tan(campo / 2) * innerHeight / quadroPx.h) * 180 / Math.PI; cam.fov = lerp(visor.deF, fv, e); cam.updateProjectionMatrix();
 }
 async function clicar() {
-  if (!visor.on || visor.k < 1 || visor.bateu) return; som.obturador(); const l = visor.l; const ok = !visor.falta; // nítido na tela = foto; quem clica antes de terminar de alinhar também acertou
-  if (!ok) { const b = $('preto').style; b.transition = 'none'; b.opacity = 1; await sleep(.06); b.opacity = 0; await sleep(.05); b.transition = ''; b.opacity = ''; dica({ foco: TOUCH ? 'Fora de foco. Arraste a régua do lado da imagem.' : 'Fora de foco. Gire a rodinha, ou segure W ou S.', calma: 'Ela se assustou. Espere ela voltar e se acalmar.', laco: 'Ela ainda não confia em você. Fique um pouco pertinho dela.' }[visor.falta], 5); return; }
-  visor.bateu = true; dicaAte = 0; const B = $('branco').style; B.transition = 'none'; B.opacity = 1; pp.fim.uniforms.uFotoM.value = 1; for (const x of grupo(l.id)) { x.k.olha = 0; x.set('papel'); } const primeira = !S.fotos.length; if (!S.fotos.includes(l.id)) S.fotos.push(l.id); salvar(); som.canta(l.id, 0, 0, 0); som.vazio(); som.vento(.012); calado = 1;
-  await sleep(1.1); visor.bateu = false; fechaVisor(); const f = l.mundo(-.75, .9); J.p.copy(f); J.vel = J.vx = J.vz = 0; J.giro = l.rot + Math.PI / 2; ori.yaw = l.rot; ori.pit = -.08; ori.d = 2.6; poeCam(9); poePorta(l.mundo(.2, 5.2), l.rot); B.transition = 'opacity 3.4s'; B.opacity = 0; J.preso = 3.4; J.olhaPorta = 3.4; museuPinta();
+  if (!visor.on || visor.k < 1 || visor.bateu || visor.quer) return; const l = visor.l;
+  if (!visor.falta && visor.mix <= .8) { visor.quer = true; return; } // foco certo, falta só a câmera acabar de se ajeitar: bate assim que der
+  som.obturador();
+  if (visor.falta) { const b = $('preto').style; b.transition = 'none'; b.opacity = 1; await sleep(.06); b.opacity = 0; await sleep(.05); b.transition = ''; b.opacity = ''; dica({ foco: TOUCH ? 'Fora de foco. Arraste a régua do lado da imagem.' : 'Fora de foco. Gire a rodinha, ou segure W ou S.', calma: 'Ela se assustou. Espere ela voltar e se acalmar.', laco: 'Ela ainda não confia em você. Fique um pouco pertinho dela.' }[visor.falta], 5); return; }
+  visor.bateu = true; visor.rev = 0; dicaAte = 0; $('visor').classList.add('bateu'); const B = $('branco').style; B.transition = 'none'; B.opacity = 1; if (!S.fotos.includes(l.id)) S.fotos.push(l.id); salvar(); som.canta(l.id, 0, 0, 0); som.vento(.012); calado = 1;
+  await sleep(.09); B.transition = 'opacity .55s'; B.opacity = 0; await sleep(4.2); // o clarão, a foto surgindo, e um tempo pra olhar
+  som.vazio(); B.transition = 'opacity .7s'; B.opacity = 1; await sleep(.8); for (const x of grupo(l.id)) { x.k.olha = 0; x.set('papel'); } $('visor').classList.remove('bateu');
+  visor.bateu = false; fechaVisor(); const f = l.mundo(-.75, .9); J.p.copy(f); J.vel = J.vx = J.vz = 0; J.giro = l.rot + Math.PI / 2; ori.yaw = l.rot; ori.pit = -.08; ori.d = 2.6; poeCam(9); poePorta(l.mundo(.2, 5.2), l.rot); B.transition = 'opacity 3.4s'; B.opacity = 0; J.preso = 3.4; J.olhaPorta = 3.4; museuPinta();
 }
 
 /* =====================================================================
