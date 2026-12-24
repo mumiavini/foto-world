@@ -117,6 +117,7 @@ button{font:inherit;color:inherit}
 <script src="triberg.js"></script>
 <script src="hamburgo.js"></script>
 <script src="eibsee.js"></script>
+<script src="castelo.js"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -156,7 +157,7 @@ renderer.autoClear = false; renderer.outputEncoding = T.LinearEncoding; renderer
 const floresta = new T.Scene(), museu = new T.Scene();
 let cena = floresta;
 // os lugares atrás das portas do museu, cada um no seu arquivo. W é aquele onde se está, ou null
-const MUNDOS = [Z, M, TB, HB, EB]; let W = null; for (const m of MUNDOS) m.lado = m.lado || 1; // 1: parede da direita; -1: da esquerda
+const MUNDOS = [Z, M, TB, HB, EB, CT]; let W = null; for (const m of MUNDOS) m.lado = m.lado || 1; // 1: parede da direita; -1: da esquerda
 const cam = new T.PerspectiveCamera(52, 1, .06, 220);
 
 /* ---------- a luz, igual pra tudo ---------- */
@@ -770,7 +771,7 @@ function passoVisor(dt) {
   const m = visor.falta ? 0 : alinha; visor.mix = lerp(visor.mix, m, dampK(m > visor.mix ? 2.4 : 5, dt)); // a foto de verdade só existe depois do clique: aí ela vai aparecendo por cima da mata
   if (visor.bateu) { visor.rev = clamp(visor.rev + dt / 1.5); visor.borrao = 0; } pp.fim.uniforms.uFotoM.value = visor.bateu ? ss(.05, 1, visor.rev) : 0; if (visor.quer && (visor.falta || visor.mix > .8)) { visor.quer = false; if (!visor.falta) clicar(); }
   $('obturador').classList.toggle('pronto', visor.mix > .8);
-  EU.set(pit0 + visor.pit + tp, l.rot + visor.yaw + ty, 0); QT.setFromEuler(EU); cam.position.lerpVectors(visor.de, alvo, e); cam.quaternion.slerpQuaternions(visor.deQ, QT, e); const fv = 2 * Math.atan(Math.tan(campo / 2) * innerHeight / quadroPx.h) * 180 / Math.PI; cam.fov = lerp(visor.deF, fv, e); cam.updateProjectionMatrix();
+  EU.set(pit0 + visor.pit + tp, l.rot + visor.yaw + ty, l.rol || 0); QT.setFromEuler(EU); cam.position.lerpVectors(visor.de, alvo, e); cam.quaternion.slerpQuaternions(visor.deQ, QT, e); const fv = 2 * Math.atan(Math.tan(campo / 2) * innerHeight / quadroPx.h) * 180 / Math.PI; cam.fov = lerp(visor.deF, fv, e); cam.updateProjectionMatrix();
 }
 async function clicar() {
   if (!visor.on || visor.k < 1 || visor.bateu || visor.quer) return; const l = visor.l;
@@ -949,7 +950,7 @@ function poeCam(dt) {
   if (J.deitado <= 0) ori.d = lerp(ori.d, cena === museu ? 3.5 : ori.dd, dampK(2.5, dt)); const cp = Math.cos(ori.pit), dir = new V3(Math.sin(ori.yaw) * cp, -Math.sin(ori.pit), Math.cos(ori.yaw) * cp); let d = ori.d;
   if (cena !== museu) { const f2 = Math.hypot(dir.x, dir.z); for (const t of noCais ? W.tapa || W.troncos : troncos) { const ax = t.x - foco.x, az = t.z - foco.z, pr = (ax * dir.x + az * dir.z) / f2; if (pr > .2 && pr < d * f2 + .3) { const q = Math.abs(ax * dir.z - az * dir.x) / f2; if (q < t.r + .12) d = Math.min(d, Math.max(.7, (pr - t.r - .3) / f2)); } } }
   else { const lim = (p, v, a, b) => v > 1e-3 ? (b - p) / v : v < -1e-3 ? (a - p) / v : 99; d = Math.max(.6, Math.min(d, lim(foco.x, dir.x, -SALA.x + .3, SALA.x - .3), lim(foco.z, dir.z, -SALA.z + .3, Math.abs(J.p.x) < .45 && Math.abs(Math.sin(ori.yaw)) < .3 ? SALA.z + 1.2 : SALA.z - .3))); }
-  olho.copy(foco).addScaledVector(dir, d); const la = new V3(Math.cos(ori.yaw), 0, -Math.sin(ori.yaw)); ori.la = lerp(ori.la ?? .32, lado, dampK(3, dt)); olho.addScaledVector(la, ori.la * (1 - J.deitado)); if (noCais) olho.z = Math.min(olho.z, W.camZ); const min = (cena === floresta ? relevo(olho.x, olho.z) : noCais ? W.chaoCam(olho.x, olho.z) : 0) + lerp(.34, .20, J.deitado); if (olho.y < min) olho.y = min; cam.position.lerp(olho, dt > 5 ? 1 : dampK(13, dt)); foco.addScaledVector(la, (ori.la * .55 + .14) * (1 - J.deitado) * (W && W.pov ? ss(.3, 3, ori.d) : 1)); if (J.deitado > 0) foco.addScaledVector(dir, -4 * J.deitado); cam.lookAt(foco); { const f = R && R.fov || 52; if (Math.abs(cam.fov - f) > .02) { cam.fov = dt > 5 ? f : lerp(cam.fov, f, dampK(2.6, dt)); cam.updateProjectionMatrix(); } } if (tremor > .01) { cam.position.x += (Math.random() - .5) * tremor * .14; cam.position.y += (Math.random() - .5) * tremor * .14; tremor *= Math.exp(-dt * 6); }
+  olho.copy(foco).addScaledVector(dir, d); const la = new V3(Math.cos(ori.yaw), 0, -Math.sin(ori.yaw)); ori.la = lerp(ori.la ?? .32, lado, dampK(3, dt)); olho.addScaledVector(la, ori.la * (1 - J.deitado)); if (noCais) olho.z = Math.min(olho.z, W.camZ); const min = (cena === floresta ? relevo(olho.x, olho.z) : noCais ? W.chaoCam(olho.x, olho.z) : 0) + lerp(.34, .20, J.deitado); if (olho.y < min) olho.y = min; cam.position.lerp(olho, dt > 5 ? 1 : dampK(13, dt)); foco.addScaledVector(la, (ori.la * .55 + .14) * (1 - J.deitado) * (W && W.pov ? ss(.3, 3, ori.d) : 1)); if (J.deitado > 0) foco.addScaledVector(dir, -4 * J.deitado); cam.lookAt(foco); { const f = R && R.fov || 52; if (Math.abs(cam.fov - f) > .02) { cam.fov = dt > 5 ? f : lerp(cam.fov, f, dampK(2.6, dt)); cam.updateProjectionMatrix(); } } if (W && W.camera) W.camera(dt); if (tremor > .01) { cam.position.x += (Math.random() - .5) * tremor * .14; cam.position.y += (Math.random() - .5) * tremor * .14; tremor *= Math.exp(-dt * 6); }
 }
 
 /* ---------- lápis (na luta) ---------- */
@@ -1077,7 +1078,7 @@ async function comecar() {
 (async () => {
   try { await monta(); } catch (e) { console.error(e); $('erro').hidden = false; $('erro').textContent = 'Não deu pra montar a cena: ' + e.message; return; }
   J.y = relevo(J.p.x, J.p.z); const a = bichos.rd1.p; ori.yaw = Math.atan2(-(a.x - J.p.x), -(a.z - J.p.z)) + .10; J.giro = ori.yaw + 2.2; poeCam(9); passo(.016); quadro();
-  if (QS.has('teste')) { window.__j = { J, S, U, visor, ori, cam, bichos, extras, grupo, LUGARES, passo, quadro, porta, quadros, tecla, joy, lap, clicar, abreVisor, fechaVisor, proMuseu, praMata, comecar, caca, noSol, Recorte, esquiva, focar, ANC, renderer, get modo() { return modo; }, set modo(m) { modo = m; }, get cena() { return cena === museu ? 'museu' : W ? ['zadar', 'tucum', 'triberg', 'hamburgo', 'eibsee'][MUNDOS.indexOf(W)] : 'floresta'; }, dim, usar, pp, relevo, poeCam, museuPinta, Z, LZ, M, LM, TB, LT, HB, LH, EB, LE, MUNDOS, portas, proMundo, proZadar: () => proMundo(Z), abrePortas, som, dica }; document.title = 'pronto'; }
+  if (QS.has('teste')) { window.__j = { J, S, U, visor, ori, cam, bichos, extras, grupo, LUGARES, passo, quadro, porta, quadros, tecla, joy, lap, clicar, abreVisor, fechaVisor, proMuseu, praMata, comecar, caca, noSol, Recorte, esquiva, focar, ANC, renderer, get modo() { return modo; }, set modo(m) { modo = m; }, get cena() { return cena === museu ? 'museu' : W ? ['zadar', 'tucum', 'triberg', 'hamburgo', 'eibsee', 'castelo'][MUNDOS.indexOf(W)] : 'floresta'; }, dim, usar, pp, relevo, poeCam, museuPinta, Z, LZ, M, LM, TB, LT, HB, LH, EB, LE, CT, LN, MUNDOS, portas, proMundo, proZadar: () => proMundo(Z), abrePortas, som, dica }; document.title = 'pronto'; }
   $('comeco').firstElementChild.textContent = TOUCH ? 'toque' : 'clique'; $('comeco').addEventListener('click', comecar); if (!QS.has('teste')) requestAnimationFrame(laco);
 })();
 </script></body></html>

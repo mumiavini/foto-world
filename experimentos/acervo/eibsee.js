@@ -232,6 +232,7 @@ vec3 luzE(vec3 k,vec3 n,vec3 p,float trans){ float s=1.-.86*uNuv,d=dot(n,SOLE); 
 
   const TOQ = () => TOUCH ? 'com a mão' : 'com E';
   o.dicas = (dt, diz, conta_) => { const v = S.visto; if (!v.remo && !o.emb && J.p.z > 10 && conta_() > 7) diz('remo', `O barco está na ponta do píer. Suba ${TOQ()}.`, 6); else if (!tirada()) { if (v.remo && !v.ilhota && o.emb && conta_() > 9) diz('ilhota', 'A câmera está na ilhota, ali na frente. Reme até lá e desça.', 6); } else if (o.acordou && !feita() && o.emb) { if (!v.espelho && conta_() > 2.5) diz('espelho', 'Em cima sumiu tudo, mas a água ainda lembra. Pare o barco e espere ela acalmar.', 8); else if (v.espelho && !v.avesso) { const r = caca(); if (r && !r.prog && conta_() > 5) diz('avesso', TOUCH ? 'Desenhe no vazio, em cima da água. O ponto laranja mostra o dedo no reflexo.' : 'Desenhe no vazio, em cima da água. O ponto laranja é o seu lápis no reflexo.', 9); } } };
+  o.pecas = { geoMoita, folhaTex }; // o castelo usa as mesmas folhas
   o.dicaPorta = 'Abriu mais uma porta, lá no canto. Dá pra ouvir água, e uns patos.';
   return o;
 })();

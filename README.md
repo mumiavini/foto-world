@@ -259,6 +259,13 @@ reflexo fica. Reme, pare, espere a água acalmar e desenhe no vazio olhando pro
 espelho: o seu lápis aparece nele também. Um pato vai junto. Com as cinco coisas
 desenhadas, o mundo sobe da água de volta.
 
+Depois do Eibsee abre, no fundo à esquerda, a porta do **castelo** de
+Neuschwanstein. Ele não cabe na foto: leve a câmera no ombro, pra trás, até
+caber (alguém já parou um tripé no lugar certo, faz tempo). A foto deixa o
+castelo em branco, uma folha de 30 metros. Desenhe a escada, suba por ela,
+desenhe o próximo pedaço, até a estátua da ponta do telhado. Cada degrau é um
+sino.
+
 | | |
 |---|---|
 | W A S D, shift | anda, corre |
@@ -287,7 +294,11 @@ primeira foto e sai de
 python3 tools/gerar_zadar.py
 ```
 
-O Eibsee é igual: `eibsee.js`, `fotos/eibsee-lago.jpg`, `fotos/acervo-eibsee.js` e
+O castelo é igual: `castelo.js`, `fotos/neuschwanstein-fachada.jpg`,
+`fotos/acervo-castelo.js` e `tools/gerar_castelo.py`. A fachada é montada em cima
+das medidas tiradas da foto.
+
+O Eibsee também: `eibsee.js`, `fotos/eibsee-lago.jpg`, `fotos/acervo-eibsee.js` e
 `tools/gerar_eibsee.py`. O reflexo é o mundo desenhado de novo, visto de baixo da
 água, e por isso ele continua lá quando o de cima some.
 
