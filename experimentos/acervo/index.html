@@ -37,6 +37,7 @@ button{font:inherit;color:inherit}
 #branco{background:#fff;opacity:0}
 #comeco{position:fixed;inset:0;z-index:9;display:grid;place-items:center;cursor:pointer;background:none;border:0;color:var(--papel);width:100%}
 #comeco span{font:300 15px var(--sans);letter-spacing:.35em;opacity:.55;animation:respira 4s ease-in-out infinite}
+.claro #comeco{place-items:end center;padding-bottom:9vh}.claro #comeco span{color:#1b1b1b}
 @keyframes respira{50%{opacity:.12}}
 /* um sinal pequeno, sem palavra: dá pra usar isto aqui */
 #sinal{position:fixed;transform:translate(-50%,-50%);z-index:5;pointer-events:none;width:34px;height:34px;border:1px solid rgba(243,239,230,.8);border-radius:50%;display:grid;place-items:center;font:400 14px var(--sans);background:rgba(8,12,10,.35);opacity:0;transition:opacity .35s}
@@ -118,6 +119,7 @@ button{font:inherit;color:inherit}
 <script src="hamburgo.js"></script>
 <script src="eibsee.js"></script>
 <script src="castelo.js"></script>
+<script src="tuyyo.js"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -157,7 +159,7 @@ renderer.autoClear = false; renderer.outputEncoding = T.LinearEncoding; renderer
 const floresta = new T.Scene(), museu = new T.Scene();
 let cena = floresta;
 // os lugares atrás das portas do museu, cada um no seu arquivo. W é aquele onde se está, ou null
-const MUNDOS = [Z, M, TB, HB, EB, CT]; let W = null; for (const m of MUNDOS) m.lado = m.lado || 1; // 1: parede da direita; -1: da esquerda
+const MUNDOS = [Z, M, TB, HB, EB, CT, TY]; let W = null; for (const m of MUNDOS) m.lado = m.lado || 1; // 1: parede da direita; -1: da esquerda
 const cam = new T.PerspectiveCamera(52, 1, .06, 220);
 
 /* ---------- a luz, igual pra tudo ---------- */
@@ -810,7 +812,8 @@ function fazMuseu() {
   for (const s of [-1, 1]) mk(1.3, 2.7, [s * .8, 1.35, Z + .65], -s * Math.PI / 2); mk(1.6, 1.3, [0, 2.7, Z + .65], 0, Math.PI / 2);
   // as portas que dão nos outros lugares: cada uma aparece perto do seu prego vazio
   MUNDOS.forEach((m, i) => { const g = portas[i] = new T.Group(); g.position.set((X - .004) * m.lado, 0, m.parede); g.rotation.y = -Math.PI / 2 * m.lado; g.visible = false; museu.add(g); const v = new T.Mesh(new T.PlaneGeometry(1.24, 2.5), matSala('uniform sampler2D tM; uniform float uTem; void main(){ vec3 v=normalize(vP-cameraPosition); vec2 q=vU+vec2(v.z*sign(v.x),v.y)/max(abs(v.x),.3)*vec2(.14,.10); q=(q-.5)*vec2(.42,.86)+.5; vec3 c=mix(vec3(.9,.5,.35),texture(tM,clamp(q,.01,.99)).rgb,uTem); vec2 e=min(vU,1.-vU)*vec2(1.24,2.5); c*=.72+.28*smoothstep(0.,.10,min(e.x,e.y)); cor=vec4(c,1.); }', { tM: { value: null }, uTem: { value: 0 } })); v.position.set(0, 1.25, .006); g.add(v); g.userData.v = v;
-    const bt = matSala('void main(){ cor=vec4(vec3(.93,.925,.91)*(.80+.20*max(vN.y,0.)+.06*vN.z)*canto(vP),1.); }'); for (const [w, h, x, y] of [[.09, 2.59, -.665, 1.295], [.09, 2.59, .665, 1.295], [1.42, .09, 0, 2.545]]) { const f = new T.Mesh(new T.BoxGeometry(w, h, .12), bt); f.position.set(x, y, .05); g.add(f); } });
+    const bt = matSala('void main(){ cor=vec4(vec3(.93,.925,.91)*(.80+.20*max(vN.y,0.)+.06*vN.z)*canto(vP),1.); }'); for (const [w, h, x, y] of [[.09, 2.59, -.665, 1.295], [.09, 2.59, .665, 1.295], [1.42, .09, 0, 2.545]]) { const f = new T.Mesh(new T.BoxGeometry(w, h, .12), bt); f.position.set(x, y, .05); g.add(f); }
+    if (m.placaPorta) { const p = new T.Mesh(new T.PlaneGeometry(.42, .14), matSala('uniform sampler2D tF; void main(){ cor=vec4(texture(tF,vU).rgb*.97,1.); }', { tF: { value: placaTex(...m.placaPorta) } })); p.position.set(1.05, 1.5, .01); g.add(p); } });
   for (const [id, w, u] of PREGOS) { const g = new T.Group(); g.position.set(w === 0 ? u : w === 1 ? X : w === 2 ? -X : u, 0, w === 0 ? -Z : w === 1 ? u : w === 2 ? u : Z); g.rotation.y = [0, -Math.PI / 2, Math.PI / 2, Math.PI][w]; museu.add(g); quadros[id] = { id, g, l: [...LUGARES, ...MUNDOS.map(m => m.l)].find(q => q.id === id) };
     const pr = new T.Mesh(new T.CylinderGeometry(.012, .012, .07, 10), matSala('void main(){ cor=vec4(vec3(.10)+.3*max(vN.y,0.),1.); }')); pr.rotation.x = Math.PI / 2 - .25; pr.position.set(0, 2.98, .035); g.add(pr); quadros[id].prego = pr; const so = new T.Mesh(new T.PlaneGeometry(.10, .16), matSala('void main(){ float d=length((vU-vec2(.5,.7))*vec2(2.,1.3)); cor=vec4(vec3(0.),.30*smoothstep(.8,0.,d)); }', {}, { transparent: true })); so.position.set(0, 2.93, .004); g.add(so); }
   museuPinta();
@@ -965,6 +968,7 @@ let perto_ = null;
 function oQueUsar() {
   if (modo !== 'mundo' || J.deitado > 0 || J.caido) return null; if (cena === floresta) { if (caca()) return null; for (const l of LUGARES) if (!S.fotos.includes(l.id) && Math.hypot(J.p.x - l.tripe.x, J.p.z - l.tripe.z) < 1.7) return { p: new V3(l.tripe.x, relevo(l.tripe.x, l.tripe.z) + 1.78, l.tripe.z), f: () => abreVisor(l) }; }
   else if (W) return W.usar();
+  else if (AR.usar()) return AR.usar();
   else for (const id in quadros) { const q = quadros[id]; if (q.tela && Math.hypot(J.p.x - q.g.position.x, J.p.z - q.g.position.z) < 3.6) return { p: q.placa.getWorldPosition(new V3()).add(new V3(0, .2, 0)), f: () => { modo = 'contempla'; J.contempla = q; J.ct = 0; J.cde = cam.position.clone(); J.cq = cam.quaternion.clone(); boneco.raiz.visible = false; } }; } return null;
 }
 function usar() { if (modo === 'visor') return fechaVisor(); if (modo === 'traco') return M.fechaTraco(); if (modo === 'contempla') return paraContempla(); if (perto_) perto_.f(); }
@@ -994,7 +998,8 @@ async function praMata() {
 const RTM = new T.WebGLRenderTarget(640, 600, { type: T.HalfFloatType }), RTM2 = new T.WebGLRenderTarget(640, 600);
 const ppM = passe('uniform sampler2D tA; void main(){ vec3 c=texture(tA,vU).rgb*1.12; c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); cor=vec4(clamp(c,0.,1.),1.); }', { tA: lt });
 function fotografaMata() { const c = new T.PerspectiveCamera(58, 640 / 600, .1, 200), p = porta.p; c.position.set(p.x, p.y + 1.5, p.z); c.rotation.set(0, porta.rot, 0); c.updateMatrixWorld(); const v = porta.g.visible, b = boneco.raiz.visible; porta.g.visible = boneco.raiz.visible = false; renderer.setRenderTarget(RTM); renderer.setClearColor(0, 1); renderer.clear(); renderer.render(floresta, c); porta.g.visible = v; boneco.raiz.visible = b; lt.value = RTM.texture; roda(ppM, RTM2); saidaM.material.uniforms.tM.value = RTM2.texture; saidaM.material.uniforms.uTem.value = 1; }
-async function conta(comTitulo) { const c = $('conta'); c.textContent = `acervo ${S.fotos.length}/10`; c.classList.add('on'); if (comTitulo && !S.titulo) { S.titulo = true; salvar(); await sleep(3.2); $('titulo').classList.add('on'); await sleep(6.5); $('titulo').classList.remove('on'); } }
+const contagem = () => `acervo ${S.auto ? 11 : S.fotos.length}/${AR.on ? 11 : 10}`;
+async function conta(comTitulo) { const c = $('conta'); if (S.fim && AR.tudo()) return c.classList.remove('on'); c.textContent = contagem(); c.classList.add('on'); if (comTitulo && !S.titulo) { S.titulo = true; salvar(); await sleep(3.2); $('titulo').classList.add('on'); await sleep(6.5); $('titulo').classList.remove('on'); } }
 
 /* ---------- dicas ---------- */
 let dicaAte = 0, paradoT = 0; const dicaDada = {};
@@ -1030,9 +1035,9 @@ function passo(dt) {
   } else if (W) {
     tMundo += dt; W.passo(dt); const lz = J.p.z - W.porta.p.z; if (modo === 'mundo' && J.quer && Math.abs(J.p.x - W.porta.p.x) < .6 && Math.abs(lz) < .22 && !J.caido) proMuseu();
   } else {
-    chaoM.material.uniforms.uJ.value.set(J.p.x, J.p.z, 0, boneco.raiz.visible ? 1 : 0); if (modo === 'mundo') { const q = quadros[S.fotos[S.fotos.length - 1]]; if (q && $('conta').textContent !== `acervo ${S.fotos.length}/10` && Math.hypot(J.p.x - q.g.position.x, J.p.z - q.g.position.z) < 8.2) conta(true); if (J.p.z > SALA.z + .75) praMata(); else if (J.quer && Math.abs(J.p.x) > SALA.x - .55) { const i = portas.findIndex(g => g.visible && g.position.x * J.p.x > 0 && Math.abs(J.p.z - g.position.z) < .55); if (i >= 0) proMundo(MUNDOS[i]); } } for (const id in quadros) { const q = quadros[id]; if (q.tela) { const u = q.tela.material.uniforms.uMudo; u.value = lerp(u.value, S.devolvidos[id] ? .85 : 0, dampK(1, dt)); } }
+    chaoM.material.uniforms.uJ.value.set(J.p.x, J.p.z, 0, boneco.raiz.visible ? 1 : 0); if (modo === 'mundo') { const q = quadros[S.fotos[S.fotos.length - 1]]; if (q && !S.fim && !$('conta').textContent.startsWith(`acervo ${S.auto ? 11 : S.fotos.length}/`) && Math.hypot(J.p.x - q.g.position.x, J.p.z - q.g.position.z) < 8.2) conta(true); if (J.p.z > SALA.z + .75) praMata(); else if (J.quer && Math.abs(J.p.x) > SALA.x - .55) { const i = portas.findIndex(g => g.visible && g.position.x * J.p.x > 0 && Math.abs(J.p.z - g.position.z) < .55); if (i >= 0) proMundo(MUNDOS[i]); } } for (const id in quadros) { const q = quadros[id]; if (q.tela) { const u = q.tela.material.uniforms.uMudo; u.value = lerp(u.value, S.devolvidos[id] ? .85 : 0, dampK(1, dt)); } }
   }
-  posaBoneco(dt); if (W && W.posa) W.posa(boneco, dt); if (modo === 'mundo' || modo === 'passa' || modo === 'inicio') poeCam(dt); cam.updateMatrixWorld(); if (cena === floresta) { for (const id in bichos) for (const b of grupo(id)) b.detalhe(); }
+  AR.passo(dt); posaBoneco(dt); if (W && W.posa) W.posa(boneco, dt); AR.posa(); if (modo === 'mundo' || modo === 'passa' || modo === 'inicio') poeCam(dt); AR.camera(dt); cam.updateMatrixWorld(); if (cena === floresta) { for (const id in bichos) for (const b of grupo(id)) b.detalhe(); }
   passoDicas(dt); passoLapis(); musicas(dt); perto_ = oQueUsar(); const s = $('sinal'); if (perto_) { const v = perto_.p.clone().project(cam); s.style.left = (v.x * .5 + .5) * innerWidth + 'px'; s.style.top = (-v.y * .5 + .5) * innerHeight + 'px'; s.textContent = TOUCH ? '•' : 'E'; s.classList.toggle('claro', cena === museu); } s.classList.toggle('on', !!perto_); void t;
 }
 function quadro() { cam.updateMatrixWorld(); if (cena === floresta) { poeira.material.uniforms.uPx.value = dim.h / 420; const f = visor.on && visor.k > .5 ? visor.l.mundo(0, -8) : new V3(J.p.x - Math.sin(ori.yaw) * 5, 0, J.p.z - Math.cos(ori.yaw) * 5); desenhaSombra(f); } else if (W) W.prepara(cam); else espelhoMuseu(); desenha(); }
@@ -1072,13 +1077,13 @@ addEventListener('resize', () => { redimensiona(); }); cv.addEventListener('webg
 /* ---------- começo ---------- */
 async function comecar() {
   $('comeco').remove(); som.liga(); if (TOUCH) { $('pad').classList.add('on'); $('tools').classList.add('on'); try { document.documentElement.requestFullscreen?.().catch(() => { }); } catch { } } else prende();
-  if (S.fotos.length) { J.deitado = 0; const ul = LUGARES.filter(l => S.fotos.includes(l.id)).sort((a, b) => S.fotos.indexOf(b.id) - S.fotos.indexOf(a.id))[0] || LUGARES[0]; poePorta(ul.mundo(.2, 5.2), ul.rot); fotografaMata(); cena = museu; museu.add(boneco.raiz); J.p.set(0, 0, SALA.z - 3.7); J.giro = Math.PI / 2; ori.yaw = 0; document.body.classList.add('claro'); if (S.titulo) conta(false); }
+  if (S.fotos.length) { J.deitado = 0; const ul = LUGARES.filter(l => S.fotos.includes(l.id)).sort((a, b) => S.fotos.indexOf(b.id) - S.fotos.indexOf(a.id))[0] || LUGARES[0]; poePorta(ul.mundo(.2, 5.2), ul.rot); fotografaMata(); cena = museu; museu.add(boneco.raiz); J.p.set(0, 0, SALA.z - 3.7); J.giro = Math.PI / 2; ori.yaw = 0; document.body.classList.add('claro'); if (AR.sai()) som.vento(0); if (S.titulo) conta(false); }
   else { som.vento(.034); } modo = 'mundo'; poeCam(9); $('preto').classList.add('off');
 }
 (async () => {
   try { await monta(); } catch (e) { console.error(e); $('erro').hidden = false; $('erro').textContent = 'Não deu pra montar a cena: ' + e.message; return; }
-  J.y = relevo(J.p.x, J.p.z); const a = bichos.rd1.p; ori.yaw = Math.atan2(-(a.x - J.p.x), -(a.z - J.p.z)) + .10; J.giro = ori.yaw + 2.2; poeCam(9); passo(.016); quadro();
-  if (QS.has('teste')) { window.__j = { J, S, U, visor, ori, cam, bichos, extras, grupo, LUGARES, passo, quadro, porta, quadros, tecla, joy, lap, clicar, abreVisor, fechaVisor, proMuseu, praMata, comecar, caca, noSol, Recorte, esquiva, focar, ANC, renderer, get modo() { return modo; }, set modo(m) { modo = m; }, get cena() { return cena === museu ? 'museu' : W ? ['zadar', 'tucum', 'triberg', 'hamburgo', 'eibsee', 'castelo'][MUNDOS.indexOf(W)] : 'floresta'; }, dim, usar, pp, relevo, poeCam, museuPinta, Z, LZ, M, LM, TB, LT, HB, LH, EB, LE, CT, LN, MUNDOS, portas, proMundo, proZadar: () => proMundo(Z), abrePortas, som, dica }; document.title = 'pronto'; }
+  J.y = relevo(J.p.x, J.p.z); const a = bichos.rd1.p; ori.yaw = Math.atan2(-(a.x - J.p.x), -(a.z - J.p.z)) + .10; J.giro = ori.yaw + 2.2; poeCam(9); AR.inicio(); passo(.016); quadro();
+  if (QS.has('teste')) { window.__j = { J, S, U, visor, ori, cam, bichos, extras, grupo, LUGARES, passo, quadro, porta, quadros, tecla, joy, lap, clicar, abreVisor, fechaVisor, proMuseu, praMata, comecar, caca, noSol, Recorte, esquiva, focar, ANC, renderer, get modo() { return modo; }, set modo(m) { modo = m; }, get cena() { return cena === museu ? 'museu' : W ? ['zadar', 'tucum', 'triberg', 'hamburgo', 'eibsee', 'castelo', 'capim'][MUNDOS.indexOf(W)] : 'floresta'; }, dim, usar, pp, relevo, poeCam, museuPinta, Z, LZ, M, LM, TB, LT, HB, LH, EB, LE, CT, LN, TY, LY, AR, MUNDOS, portas, proMundo, proZadar: () => proMundo(Z), abrePortas, som, dica }; document.title = 'pronto'; }
   $('comeco').firstElementChild.textContent = TOUCH ? 'toque' : 'clique'; $('comeco').addEventListener('click', comecar); if (!QS.has('teste')) requestAnimationFrame(laco);
 })();
 </script></body></html>

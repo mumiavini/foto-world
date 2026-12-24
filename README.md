@@ -266,6 +266,27 @@ castelo em branco, uma folha de 30 metros. Desenhe a escada, suba por ela,
 desenhe o próximo pedaço, até a estátua da ponta do telhado. Cada degrau é um
 sino.
 
+Depois do castelo destranca, na direita, uma porta de serviço: a **reserva
+técnica**. Dois quadros virados pra parede, um chão de desenhos que vão
+esquecendo a pessoa, e uma folha com um buraco do tamanho do boneco. Vire os dois
+quadros e passe pela folha. Do outro lado é ***tú y yo***: capim alto e dois
+cervos deitados, um violão e um assobio que só se encaixam quando os dois olham
+juntos. É aí que dá pra fotografar. Ou não: há um espaço entre os dois, e o
+boneco cabe deitado.
+
+A foto deixa os dois em branco e leva a cor e o vento. Eles só voltam juntos,
+desenhados num traço só: se soltar o lápis, a linha cai.
+
+O jogo termina de três jeitos:
+
+- **deitar** entre os dois, antes da foto (ninguém fotografa) ou depois de
+  devolvê-los;
+- **completar**: com 10/10 a contagem pisca, 10/11. Aparecem um quadro vazio e um
+  banquinho. Quem senta passa a receber, pendurado, quem abrir o jogo de novo (um
+  clique e ele sai do quadro);
+- **devolver tudo**: com as dez coisas desenhadas de volta, deite entre os dois.
+  A contagem some.
+
 | | |
 |---|---|
 | W A S D, shift | anda, corre |
@@ -293,6 +314,10 @@ primeira foto e sai de
 ```bash
 python3 tools/gerar_zadar.py
 ```
+
+O final está em `tuyyo.js`, sem arquivo próprio de dados: a foto já era uma das
+dez do museu, e os cervos são a corça da mata com outro pelo. As duas pessoas da
+reserva são só desenho, feito na hora; nenhuma foto de gente entra no jogo.
 
 O castelo é igual: `castelo.js`, `fotos/neuschwanstein-fachada.jpg`,
 `fotos/acervo-castelo.js` e `tools/gerar_castelo.py`. A fachada é montada em cima
